@@ -103,8 +103,7 @@ const caseDeadlines: CaseDeadline[] = [
 ]
 
 const caseColumns = [
-  { key: "team", label: "Team" },
-  { key: "assignees", label: "Assignees" },
+  { key: "assignees", label: "Contributors" },
   { key: "progress", label: "Progress" },
   { key: "status", label: "Status" },
   { key: "deadline", label: "Deadline" },
@@ -152,8 +151,6 @@ function CaseCell({ item, columnKey }: { item: CaseDeadline; columnKey: CaseColu
           {caseStatusLabel[item.status]}
         </Badge>
       )
-    case "team":
-      return <Badge variant="outline">{item.team}</Badge>
     case "assignees":
       return <AssigneeAvatars assignees={item.assignees} />
     case "deadline":

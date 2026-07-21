@@ -84,12 +84,13 @@ export const groupIconMeta: Record<string, GroupIconMeta> = {
     Icon: TimerIcon,
     iconClass: "text-muted-foreground",
   },
+  Completed: {
+    Icon: CheckCircle2Icon,
+    iconClass: "text-status-positive",
+  },
 }
 
-export const doneIconMeta: GroupIconMeta = {
-  Icon: CheckCircle2Icon,
-  iconClass: "text-status-positive",
-}
+export const doneIconMeta: GroupIconMeta = groupIconMeta.Completed
 
 export type AssignedItem = {
   case: string
@@ -177,6 +178,11 @@ export const doneItems: AssignedItem[] = [
   },
 ]
 
+export const questionGroups: { label: string; items: AssignedItem[] }[] = [
+  ...todoGroups,
+  { label: "Completed", items: doneItems },
+]
+
 export function TaskRow({
   item,
   meta,
@@ -228,7 +234,7 @@ export function AssignedToMeCard() {
 
   return (
     <Card className="gap-0 py-0">
-      <CardHeader className="flex flex-col gap-3 py-5">
+      <CardHeader className="flex flex-col gap-5 py-5">
         <CardTitle>Assigned to me</CardTitle>
         <div role="tablist" className="flex w-full items-center gap-4 border-b">
           {tabs.map((tab) => (

@@ -13,13 +13,7 @@ import {
 import { Card, CardHeader, CardContent } from "@/components/vui/card"
 import { Button } from "@/components/vui/button"
 import { ActiveCasesToolbarAndTable } from "@/components/active-cases-table"
-import {
-  todoGroups,
-  doneItems,
-  groupIconMeta,
-  doneIconMeta,
-  TaskRow,
-} from "@/components/assigned-to-me"
+import { todoGroups, questionGroups, groupIconMeta, TaskRow } from "@/components/assigned-to-me"
 import { cases } from "@/lib/cases-data"
 import { cn } from "@/lib/utils"
 import {
@@ -47,17 +41,17 @@ const overviewCards: { title: string; value: string; icon: LucideIcon; href?: st
 ]
 
 const tabs = [
-  { key: "todo", label: "To Do" },
-  { key: "done", label: "Done" },
-  { key: "active-cases", label: "Active cases" },
+  { key: "questions", label: "Active Questions" },
+  { key: "cases", label: "Active Cases" },
 ] as const
 
 export default function HomePage() {
-  const [activeTab, setActiveTab] = useState<"todo" | "done" | "active-cases">("todo")
+  const [activeTab, setActiveTab] = useState<"questions" | "cases">("questions")
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
     Today: true,
     Overdue: false,
     Upcoming: false,
+    Completed: false,
   })
   const [today] = useState(() => new Date())
 
@@ -137,10 +131,10 @@ export default function HomePage() {
               ))}
             </div>
           </CardHeader>
-          <CardContent className={cn("pb-5", activeTab === "active-cases" ? "px-4" : "px-6")}>
-            {activeTab === "todo" && (
+          <CardContent className={cn("pb-5", activeTab === "cases" ? "px-4" : "px-6")}>
+            {activeTab === "questions" && (
               <div className="flex flex-col gap-4">
-                {todoGroups.map((group) => {
+                {questionGroups.map((group) => {
                   const expanded = expandedGroups[group.label]
                   return (
                     <div key={group.label}>
@@ -182,14 +176,7 @@ export default function HomePage() {
                 })}
               </div>
             )}
-            {activeTab === "done" && (
-              <div className="divide-y">
-                {doneItems.map((item, i) => (
-                  <TaskRow key={i} item={item} meta={doneIconMeta} today={today} />
-                ))}
-              </div>
-            )}
-            {activeTab === "active-cases" && <ActiveCasesToolbarAndTable />}
+            {activeTab === "cases" && <ActiveCasesToolbarAndTable />}
           </CardContent>
         </Card>
       </PageContent>
