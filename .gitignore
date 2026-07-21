@@ -1,0 +1,33 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# next.js
+.next/
+out/
+
+# vui-run clean report
+.vui/
+
+# cloudflare deploy (generated at deploy time, never committed)
+.open-next/
+.wrangler/
+wrangler.jsonc
+.dev.vars
+# the Access gate lives in proxy.ts; deploy briefly rewrites it to an edge
+# middleware.ts for the OpenNext build, then removes it — never commit that.
+middleware.ts
+
+# production
+build/
+
+# misc
+.DS_Store
+*.pem
+.env
+.env*.local
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts

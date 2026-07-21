@@ -1,0 +1,17 @@
+{
+  "$schema": "https://vui.run/schema/config.json",
+  "version": "1",
+  "framework": "next",
+  "source": {
+    "template": "gp-portal"
+  },
+  "deploy": {
+    "provider": "cloudflare",
+    "cloudflare": {
+      "projectName": "new-ddq"
+    },
+    "vercel": {
+      "projectName": "new-ddq"
+    }
+  }
+}

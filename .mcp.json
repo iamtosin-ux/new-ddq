@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "vui": {
+      "command": "vui-run",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}

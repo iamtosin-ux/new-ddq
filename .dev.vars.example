@@ -1,0 +1,11 @@
+# Worker secrets for LOCAL `opennextjs-cloudflare preview` / `wrangler dev` only.
+# Copy to `.dev.vars` (gitignored). The deployed Worker gets POLICY_AUD,
+# TEAM_DOMAIN and ANTHROPIC_API_KEY injected at publish time and NEVER reads this
+# file, so production stays fail-closed.
+#
+# Skip the Cloudflare Access gate locally (the local preview has no Access in
+# front of it, so every request would otherwise 403):
+ACCESS_DEV_BYPASS=1
+
+# For local server-side LLM calls, set your own key here (optional):
+# ANTHROPIC_API_KEY=
