@@ -3,169 +3,172 @@
 import { usePathname, useRouter } from "next/navigation"
 import Link from "next/link"
 import {
-  BellIcon,
-  ChevronsUpDownIcon,
-  LogOutIcon,
-  SearchIcon,
-  UserIcon,
+	BellIcon,
+	ChevronsUpDownIcon,
+	LogOutIcon,
+	SearchIcon,
+	UserIcon,
 } from "lucide-react"
 import { Button } from "@/components/vui/button"
 import {
-  SidebarProvider,
-  Sidebar,
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-  SidebarInset,
-  SidebarHeader,
-  SidebarFooter,
-  SidebarTrigger,
-  SidebarRail,
+	SidebarProvider,
+	Sidebar,
+	SidebarContent,
+	SidebarGroup,
+	SidebarGroupContent,
+	SidebarMenu,
+	SidebarMenuItem,
+	SidebarMenuButton,
+	SidebarInset,
+	SidebarHeader,
+	SidebarFooter,
+	SidebarTrigger,
+	SidebarRail,
 } from "@/components/vui/sidebar"
 import { Avatar, AvatarFallback } from "@/components/vui/avatar"
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
 } from "@/components/vui/dropdown-menu"
 import { navItems } from "@/lib/nav-config"
 
 function GpAppSidebar(props: React.ComponentProps<typeof Sidebar>) {
-  const pathname = usePathname()
-  const router = useRouter()
+	const pathname = usePathname()
+	const router = useRouter()
 
-  return (
-    <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader className="h-16 px-2 border-b">
-        <SidebarMenu className="flex flex-row items-center gap-2 group-data-[collapsible=icon]:flex-col">
-          <SidebarMenuItem className="flex-1 group-data-[collapsible=icon]:flex-none">
-            <SidebarMenuButton
-              className="px-2 hover:bg-transparent flex items-center"
-              size="lg"
-            >
-              {/* Replace with your logo */}
-              <div className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded text-sm shadow-sm shrink-0">
-                D
-              </div>
-              <div className="flex items-center leading-none group-data-[collapsible=icon]:sr-only shrink-0">
-                <span data-slot="sidebar-title" className="font-medium tracking-[0.3em]">
-                  DDQ
-                </span>
-              </div>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              size={"sm"}
-              className="border px-2"
-              isActive={pathname === "/search"}
-              onClick={() => (pathname === "/search" ? router.back() : router.push("/search"))}
-            >
-              <SearchIcon className="size-3!" />
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarHeader>
+	return (
+		<Sidebar collapsible="icon" {...props}>
+			<SidebarHeader className="h-16 px-2 border-b">
+				<SidebarMenu className="flex flex-row items-center gap-2 group-data-[collapsible=icon]:flex-col">
+					<SidebarMenuItem className="flex-1 group-data-[collapsible=icon]:flex-none">
+						<SidebarMenuButton
+							className="px-2 hover:bg-transparent flex items-center"
+							size="lg"
+						>
+							{/* Replace with your logo */}
+							<div className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded text-sm shadow-sm shrink-0">
+								C
+							</div>
+							<div className="flex gap-0.5 flex-col leading-none group-data-[collapsible=icon]:sr-only shrink-0">
+								<span data-slot="sidebar-title" className="font-medium">
+									Celestial
+								</span>
+								<span className="text-muted-foreground text-xs">DDQ</span>
+							</div>
+						</SidebarMenuButton>
+					</SidebarMenuItem>
+					<SidebarMenuItem>
+						<SidebarMenuButton
+							size={"sm"}
+							className="border px-2"
+							isActive={pathname === "/search"}
+							onClick={() =>
+								pathname === "/search" ? router.back() : router.push("/search")
+							}
+						>
+							<SearchIcon className="size-3!" />
+						</SidebarMenuButton>
+					</SidebarMenuItem>
+				</SidebarMenu>
+			</SidebarHeader>
 
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu className="group-data-[collapsible=icon]:items-center">
-              {navItems.map((item) => {
-                const isActive =
-                  pathname === item.url || pathname.startsWith(item.url + "/")
-                return (
-                  <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton
-                      isActive={isActive}
-                      asChild
-                      className="data-[active=true]:bg-foreground/5 data-[active=true]:[&_svg]:text-foreground rounded group-data-[collapsible=icon]:justify-center"
-                    >
-                      <Link href={item.url}>
-                        <item.icon className="text-muted-foreground size-3.5!" />
-                        <span className="text-[14px] group-data-[collapsible=icon]:hidden">
-                          {item.title}
-                        </span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                )
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      </SidebarContent>
+			<SidebarContent>
+				<SidebarGroup>
+					<SidebarGroupContent>
+						<SidebarMenu className="group-data-[collapsible=icon]:items-center">
+							{navItems.map((item) => {
+								const isActive =
+									pathname === item.url || pathname.startsWith(item.url + "/")
+								return (
+									<SidebarMenuItem key={item.title}>
+										<SidebarMenuButton
+											isActive={isActive}
+											asChild
+											className="data-[active=true]:bg-foreground/5 data-[active=true]:[&_svg]:text-foreground rounded group-data-[collapsible=icon]:justify-center"
+										>
+											<Link href={item.url}>
+												<item.icon className="text-muted-foreground size-3.5!" />
+												<span className="text-[14px] group-data-[collapsible=icon]:hidden">
+													{item.title}
+												</span>
+											</Link>
+										</SidebarMenuButton>
+									</SidebarMenuItem>
+								)
+							})}
+						</SidebarMenu>
+					</SidebarGroupContent>
+				</SidebarGroup>
+			</SidebarContent>
 
-      <SidebarFooter>
-        <SidebarMenu className="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:mb-2">
-          <SidebarMenuItem>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <SidebarMenuButton
-                  size="lg"
-                  className="cursor-pointer group-data-[collapsible=icon]:justify-center"
-                >
-                  <Avatar className="size-6">
-                    {/* TODO: Replace with user initials */}
-                    <AvatarFallback className="bg-primary text-primary-foreground text-sm">
-                      S
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex flex-col gap-0.5 leading-none group-data-[collapsible=icon]:sr-only">
-                    {/* TODO: Replace with user name */}
-                    <span className="font-medium text-sm">Samara Osei</span>
-                  </div>
-                  <ChevronsUpDownIcon className="ml-auto size-4 text-muted-foreground group-data-[collapsible=icon]:hidden" />
-                </SidebarMenuButton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                side="top"
-                align="start"
-                className="w-[--radix-dropdown-menu-trigger-width]"
-              >
-                <DropdownMenuItem onClick={() => router.push("/settings")}>
-                  <UserIcon />
-                  Account settings
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => router.push("/login")}>
-                  <LogOutIcon />
-                  Sign out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarFooter>
-      <SidebarRail />
-    </Sidebar>
-  )
+			<SidebarFooter>
+				<SidebarMenu className="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:mb-2">
+					<SidebarMenuItem>
+						<DropdownMenu>
+							<DropdownMenuTrigger asChild>
+								<SidebarMenuButton
+									size="lg"
+									className="cursor-pointer group-data-[collapsible=icon]:justify-center"
+								>
+									<Avatar className="size-6">
+										{/* TODO: Replace with user initials */}
+										<AvatarFallback className="bg-primary text-primary-foreground text-sm">
+											S
+										</AvatarFallback>
+									</Avatar>
+									<div className="flex flex-col gap-0.5 leading-none group-data-[collapsible=icon]:sr-only">
+										{/* TODO: Replace with user name */}
+										<span className="font-medium text-sm">Samara Osei</span>
+									</div>
+									<ChevronsUpDownIcon className="ml-auto size-4 text-muted-foreground group-data-[collapsible=icon]:hidden" />
+								</SidebarMenuButton>
+							</DropdownMenuTrigger>
+							<DropdownMenuContent
+								side="top"
+								align="start"
+								className="w-[--radix-dropdown-menu-trigger-width]"
+							>
+								<DropdownMenuItem onClick={() => router.push("/settings")}>
+									<UserIcon />
+									Account settings
+								</DropdownMenuItem>
+								<DropdownMenuSeparator />
+								<DropdownMenuItem onClick={() => router.push("/login")}>
+									<LogOutIcon />
+									Sign out
+								</DropdownMenuItem>
+							</DropdownMenuContent>
+						</DropdownMenu>
+					</SidebarMenuItem>
+				</SidebarMenu>
+			</SidebarFooter>
+			<SidebarRail />
+		</Sidebar>
+	)
 }
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname()
-  const isSearchActive = pathname === "/search"
+	const pathname = usePathname()
+	const isSearchActive = pathname === "/search"
 
-  return (
-    <SidebarProvider>
-      <GpAppSidebar />
-      <SidebarInset>
-        <header className="sticky top-0 z-10 flex h-16 items-center gap-2 border-b bg-background px-4">
-          <SidebarTrigger className="md:hidden" />
-          {!isSearchActive && (
-            <Button variant="outline" size="sm" className="ml-auto">
-              <BellIcon />
-              Notifications
-            </Button>
-          )}
-        </header>
-        <main className="flex-1">{children}</main>
-      </SidebarInset>
-    </SidebarProvider>
-  )
+	return (
+		<SidebarProvider>
+			<GpAppSidebar />
+			<SidebarInset>
+				<header className="sticky top-0 z-10 flex h-16 items-center gap-2 border-b bg-background px-4">
+					<SidebarTrigger className="md:hidden" />
+					{!isSearchActive && (
+						<Button variant="outline" size="sm" className="ml-auto">
+							<BellIcon />
+							Notifications
+						</Button>
+					)}
+				</header>
+				<main className="flex-1">{children}</main>
+			</SidebarInset>
+		</SidebarProvider>
+	)
 }
