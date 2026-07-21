@@ -3,11 +3,13 @@
 import { usePathname, useRouter } from "next/navigation"
 import Link from "next/link"
 import {
+  BellIcon,
   ChevronsUpDownIcon,
   LogOutIcon,
   SearchIcon,
   UserIcon,
 } from "lucide-react"
+import { Button } from "@/components/vui/button"
 import {
   SidebarProvider,
   Sidebar,
@@ -39,7 +41,7 @@ function GpAppSidebar(props: React.ComponentProps<typeof Sidebar>) {
 
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader className="px-2 border-b">
+      <SidebarHeader className="h-16 px-2 border-b">
         <SidebarMenu className="flex flex-row items-center gap-2 group-data-[collapsible=icon]:flex-col">
           <SidebarMenuItem className="flex-1 group-data-[collapsible=icon]:flex-none">
             <SidebarMenuButton
@@ -48,23 +50,22 @@ function GpAppSidebar(props: React.ComponentProps<typeof Sidebar>) {
             >
               {/* Replace with your logo */}
               <div className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded text-sm shadow-sm shrink-0">
-                C
+                D
               </div>
-              <div className="flex flex-col gap-0.5 leading-none group-data-[collapsible=icon]:sr-only shrink-0">
-                <span data-slot="sidebar-title" className="font-medium">
-                  Celestial Global
-                </span>
-                <span
-                  data-slot="sidebar-subtitle"
-                  className="text-muted-foreground text-xs"
-                >
-                  Workbench
+              <div className="flex items-center leading-none group-data-[collapsible=icon]:sr-only shrink-0">
+                <span data-slot="sidebar-title" className="font-medium tracking-[0.3em]">
+                  DDQ
                 </span>
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton size={"sm"} className="border px-2">
+            <SidebarMenuButton
+              size={"sm"}
+              className="border px-2"
+              isActive={pathname === "/search"}
+              onClick={() => (pathname === "/search" ? router.back() : router.push("/search"))}
+            >
               <SearchIcon className="size-3!" />
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -147,12 +148,21 @@ function GpAppSidebar(props: React.ComponentProps<typeof Sidebar>) {
 }
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname()
+  const isSearchActive = pathname === "/search"
+
   return (
     <SidebarProvider>
       <GpAppSidebar />
       <SidebarInset>
-        <header className="md:hidden sticky top-0 flex h-14 items-center gap-2 border-b bg-background px-4">
-          <SidebarTrigger />
+        <header className="sticky top-0 z-10 flex h-16 items-center gap-2 border-b bg-background px-4">
+          <SidebarTrigger className="md:hidden" />
+          {!isSearchActive && (
+            <Button variant="outline" size="sm" className="ml-auto">
+              <BellIcon />
+              Notifications
+            </Button>
+          )}
         </header>
         <main className="flex-1">{children}</main>
       </SidebarInset>

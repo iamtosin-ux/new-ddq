@@ -80,6 +80,46 @@
   --color-toaster-border: var(--toaster-border, var(--border));
   --radius-toaster: var(--toaster-radius, var(--radius));
   --color-label-foreground: var(--label-foreground, var(--foreground));
+  --color-progress-container: var(--progress-container, var(--primary));
+  --radius-progress: var(--progress-radius, 9999px);
+  --color-progress-indicator: var(--progress-indicator, var(--primary));
+  --color-status-positive: var(--status-positive);
+  --color-status-positive-foreground: var(--status-positive-foreground);
+  --color-status-warning: var(--status-warning);
+  --color-status-warning-foreground: var(--status-warning-foreground);
+  --color-status-critical: var(--status-critical);
+  --color-status-critical-foreground: var(--status-critical-foreground);
+  --color-status-info: var(--status-info);
+  --color-status-info-foreground: var(--status-info-foreground);
+  --color-status-neutral: var(--status-neutral);
+  --color-status-neutral-foreground: var(--status-neutral-foreground);
+  --color-tabs-list: var(--tabs-list, var(--muted));
+  --color-tabs-list-foreground: var(--tabs-list-foreground, var(--muted-foreground));
+  --radius-tabs-list: var(--tabs-list-radius, var(--radius-lg));
+  --color-tabs-trigger-active: var(--tabs-trigger-active, var(--background));
+  --color-tabs-trigger-active-foreground: var(--tabs-trigger-active-foreground, var(--foreground));
+  --color-tabs-trigger-active-border: var(--tabs-trigger-active-border, var(--input));
+  --radius-tabs-trigger: var(--tabs-trigger-radius, var(--radius-md));
+  --shadow-tabs-trigger: var(--tabs-trigger-shadow, var(--shadow-sm));
+  --color-table-border: var(--table-border, var(--border));
+  --color-table-row-hover: var(--table-row-hover, oklch(var(--muted) / 50%));
+  --color-table-row-selected: var(--table-row-selected, var(--muted));
+  --color-table-footer: var(--table-footer, oklch(var(--muted) / 50%));
+  --color-table-head-foreground: var(--table-head-foreground, var(--foreground));
+  --color-table-caption: var(--table-caption, var(--muted-foreground));
+  --color-avatar-color-1: var(--avatar-color-1);
+  --color-avatar-color-2: var(--avatar-color-2);
+  --color-avatar-color-3: var(--avatar-color-3);
+  --color-avatar-color-4: var(--avatar-color-4);
+  --radius-select: var(--select-radius, var(--input-radius, var(--radius-md)));
+  --color-select-border: var(--select-border, var(--input-border, var(--input)));
+  --color-select-background: var(--select-background, var(--input-background, transparent));
+  --shadow-select: var(--select-shadow, var(--input-shadow, var(--shadow-xs)));
+  --radius-select-content: var(--select-content-radius, var(--radius-md));
+  --color-select-content: var(--select-content, var(--popover));
+  --color-select-content-foreground: var(--select-content-foreground, var(--popover-foreground));
+  --color-select-item-focus: var(--select-item-focus, var(--accent));
+  --color-select-item-focus-foreground: var(--select-item-focus-foreground, var(--accent-foreground));
 }
 
 @layer base {
@@ -117,6 +157,20 @@
   --chart-5: oklch(0.769 0.188 70.08);
   --sidebar: #fcfcfc;
   --shadow-card: none;
+  --status-positive: oklch(0.62 0.17 150);
+  --status-positive-foreground: oklch(0.98 0 0);
+  --status-warning: oklch(0.75 0.16 75);
+  --status-warning-foreground: oklch(0.2 0 0);
+  --status-critical: var(--destructive);
+  --status-critical-foreground: oklch(0.98 0 0);
+  --status-info: oklch(0.6 0.13 250);
+  --status-info-foreground: oklch(0.98 0 0);
+  --status-neutral: var(--muted);
+  --status-neutral-foreground: var(--muted-foreground);
+  --avatar-color-1: oklch(0.5 0.18 290);
+  --avatar-color-2: oklch(0.5 0.1 195);
+  --avatar-color-3: oklch(0.55 0.19 10);
+  --avatar-color-4: oklch(0.52 0.12 55);
 }
 
 .dark {
@@ -151,4 +205,7 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(0.269 0 0);
   --sidebar-ring: oklch(0.439 0 0);
+  --status-positive: oklch(0.55 0.14 150);
+  --status-warning: oklch(0.68 0.14 75);
+  --status-info: oklch(0.55 0.12 250);
 }
