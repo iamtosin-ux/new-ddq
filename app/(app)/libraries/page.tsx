@@ -1685,8 +1685,14 @@ export default function LibrariesPage() {
                                         generatingFor === q.question ||
                                         revealingFor === q.question
                                       }
+                                      style={
+                                        {
+                                          "--textarea-radius": "0",
+                                          "--textarea-shadow": "none",
+                                        } as React.CSSProperties
+                                      }
                                       className={cn(
-                                        "min-h-24 resize-none rounded-none border-0 px-5 py-3 text-base text-foreground shadow-none focus-visible:ring-0 md:text-base",
+                                        "min-h-24 resize-none border-0 px-5 py-3 text-base text-foreground focus-visible:ring-0 md:text-base",
                                         (generatingFor === q.question ||
                                           revealingFor === q.question) &&
                                           "opacity-40",
