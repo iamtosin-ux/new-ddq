@@ -4,6 +4,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --font-sans: Inter;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -120,6 +121,34 @@
   --color-select-content-foreground: var(--select-content-foreground, var(--popover-foreground));
   --color-select-item-focus: var(--select-item-focus, var(--accent));
   --color-select-item-focus-foreground: var(--select-item-focus-foreground, var(--accent-foreground));
+  --color-dialog-overlay: var(--dialog-overlay, oklch(0 0 0 / 0.5));
+  --color-dialog-content: var(--dialog-content, var(--background));
+  --color-dialog-border: var(--dialog-border, var(--border));
+  --radius-dialog: var(--dialog-radius, var(--radius-lg));
+  --shadow-dialog: var(--dialog-shadow, var(--shadow-lg));
+  --color-popover-content: var(--popover-content, var(--popover));
+  --color-popover-content-foreground: var(--popover-content-foreground, var(--popover-foreground));
+  --color-popover-border: var(--popover-border, var(--border));
+  --radius-popover: var(--popover-radius, var(--radius-md));
+  --shadow-popover: var(--popover-shadow, var(--shadow-md));
+  --radius-command: var(--command-radius, var(--radius-md));
+  --color-command: var(--command, var(--popover));
+  --color-command-foreground: var(--command-foreground, var(--popover-foreground));
+  --color-command-border: var(--command-border, var(--border));
+  --color-command-separator: var(--command-separator, var(--border));
+  --color-command-item-selected: var(--command-item-selected, var(--accent));
+  --color-command-item-selected-foreground: var(--command-item-selected-foreground, var(--accent-foreground));
+  --radius-checkbox: var(--checkbox-radius, var(--form-control-radius, 4px));
+  --color-checkbox-border: var(--checkbox-border, var(--input));
+  --color-checkbox-background: var(--checkbox-background, transparent);
+  --color-checkbox-checked: var(--checkbox-checked, var(--primary));
+  --color-checkbox-checked-foreground: var(--checkbox-checked-foreground, var(--primary-foreground));
+  --color-checkbox-checked-border: var(--checkbox-checked-border, var(--primary));
+  --shadow-checkbox: var(--checkbox-shadow, var(--shadow-xs));
+  --radius-textarea: var(--textarea-radius, var(--input-radius, var(--radius-md)));
+  --color-textarea-border: var(--textarea-border, var(--input-border, var(--input)));
+  --color-textarea-background: var(--textarea-background, var(--input-background, transparent));
+  --shadow-textarea: var(--textarea-shadow, var(--input-shadow, var(--shadow-xs)));
 }
 
 @layer base {

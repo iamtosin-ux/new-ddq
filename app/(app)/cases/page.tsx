@@ -14,6 +14,7 @@ import { Button } from "@/components/vui/button"
 import { Badge } from "@/components/vui/badge"
 import { Progress } from "@/components/vui/progress"
 import { AssigneeAvatars } from "@/components/active-cases-table"
+import { NewDdqDialog } from "@/components/new-ddq-dialog"
 import {
   Select,
   SelectTrigger,
@@ -47,7 +48,6 @@ import {
   type DdqCase,
 } from "@/lib/cases-data"
 import {
-  PlusIcon,
   Building2Icon,
   CalendarIcon,
   LayoutGridIcon,
@@ -188,10 +188,7 @@ export default function CasesPage() {
           <PageHeaderTitle>DDQ Cases</PageHeaderTitle>
         </PageHeaderContent>
         <PageHeaderActions>
-          <Button>
-            <PlusIcon />
-            New DDQ
-          </Button>
+          <NewDdqDialog />
         </PageHeaderActions>
       </PageHeader>
       <PageContent className="border-t-0! pt-0!">

@@ -1,0 +1,92 @@
+export const ingestPhases = ["extracting", "tagging", "matching", "assigning"] as const
+
+export type IngestPhase = (typeof ingestPhases)[number] | "ready"
+
+export type DdqCaseDetail = {
+  id: string
+  title: string
+  fund: string
+  lp: string
+  owner: string
+  status: "draft"
+  receivedDate: string
+  deadline: string
+  createdAt: string
+  ingestPhase: IngestPhase
+}
+
+export type DdqQuestion = {
+  id: string
+  number: string
+  section: string
+  text: string
+  functionTag: string | null
+  fundTags: string[]
+  assignee: string | null
+  reviewed: boolean
+}
+
+export type DdqQuestionPatch = Partial<
+  Pick<DdqQuestion, "number" | "section" | "text" | "functionTag" | "fundTags" | "assignee" | "reviewed">
+>
+
+export const functionTags = [
+  "Compliance",
+  "Legal",
+  "Distribution",
+  "Operations",
+  "Finance",
+  "Tax",
+] as const
+
+export const teamMembers = [
+  { initials: "SO", name: "Sofia Ortiz" },
+  { initials: "AR", name: "Alex Romano" },
+  { initials: "PK", name: "Priya Kapoor" },
+  { initials: "JM", name: "James Miller" },
+] as const
+
+const BASE = "/api/ddq"
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, init)
+  if (!res.ok) {
+    const body = await res.text().catch(() => "")
+    throw new Error(body || `Request failed (${res.status})`)
+  }
+  return res.json() as Promise<T>
+}
+
+export function createDdqCase(form: FormData) {
+  return request<{ id: string }>("/cases", { method: "POST", body: form })
+}
+
+export function getDdqCase(caseId: string) {
+  return request<DdqCaseDetail>(`/cases/${caseId}`)
+}
+
+export function listDdqQuestions(caseId: string) {
+  return request<DdqQuestion[]>(`/cases/${caseId}/questions`)
+}
+
+export function addDdqQuestion(caseId: string, input: { section: string; text: string }) {
+  return request<DdqQuestion>(`/cases/${caseId}/questions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  })
+}
+
+export function patchDdqQuestion(caseId: string, questionId: string, patch: DdqQuestionPatch) {
+  return request<DdqQuestion>(`/cases/${caseId}/questions/${questionId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patch),
+  })
+}
+
+export function deleteDdqQuestion(caseId: string, questionId: string) {
+  return request<{ ok: true }>(`/cases/${caseId}/questions/${questionId}`, {
+    method: "DELETE",
+  })
+}
