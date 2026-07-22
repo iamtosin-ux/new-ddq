@@ -1035,6 +1035,8 @@ export default function LibrariesPage() {
   const sourceDocuments = sourceDocumentsByLibrary[selectedLibraryId] ?? []
   const historyQuestion = questions.find((q) => q.question === historyOpenFor)
 
+  const visibleQuestionKey = visibleQuestions.map((q) => q.question).join("|")
+
   useEffect(() => {
     const next = new Set<string>()
     Object.entries(answerRefs.current).forEach(([question, el]) => {
@@ -1043,9 +1045,15 @@ export default function LibrariesPage() {
       }
     })
     // Requires layout after paint (scrollHeight vs clientHeight) — can't be derived at render time.
+    // Bail out if unchanged so this can't cascade into a render loop.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setOverflowingAnswers(next)
-  }, [visibleQuestions, selectedLibraryId])
+    setOverflowingAnswers((prev) => {
+      if (prev.size === next.size && [...prev].every((q) => next.has(q))) {
+        return prev
+      }
+      return next
+    })
+  }, [visibleQuestionKey, selectedLibraryId])
   const historyEntries: AnswerHistoryEntry[] = historyQuestion
     ? (historyQuestion.history ?? [
         {
