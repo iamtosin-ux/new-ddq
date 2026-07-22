@@ -23,8 +23,8 @@ export const cases: DdqCase[] = [
     assignees: ["SO", "AR"],
     createdAt: "2026-05-12",
     deadline: "2026-06-30",
-    answered: 3,
-    total: 12,
+    answered: 5,
+    total: 14,
   },
   {
     id: "calpers",
@@ -35,8 +35,8 @@ export const cases: DdqCase[] = [
     assignees: ["SO"],
     createdAt: "2026-06-01",
     deadline: "2026-08-05",
-    answered: 12,
-    total: 12,
+    answered: 32,
+    total: 32,
   },
   {
     id: "norinchukin",

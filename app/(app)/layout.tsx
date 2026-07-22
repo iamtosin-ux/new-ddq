@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import Link from "next/link"
 import {
@@ -41,9 +42,9 @@ function GpAppSidebar(props: React.ComponentProps<typeof Sidebar>) {
 
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader className="h-16 px-2 border-b">
+      <SidebarHeader className="h-16 justify-center px-2 border-b">
         <SidebarMenu className="flex flex-row items-center gap-2 group-data-[collapsible=icon]:flex-col">
-          <SidebarMenuItem className="flex-1 group-data-[collapsible=icon]:flex-none">
+          <SidebarMenuItem className="flex-1">
             <SidebarMenuButton
               className="px-2 hover:bg-transparent flex items-center"
               size="lg"
@@ -59,7 +60,7 @@ function GpAppSidebar(props: React.ComponentProps<typeof Sidebar>) {
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
-          <SidebarMenuItem>
+          <SidebarMenuItem className="group-data-[collapsible=icon]:hidden">
             <SidebarMenuButton
               size={"sm"}
               className="border px-2"
@@ -76,6 +77,17 @@ function GpAppSidebar(props: React.ComponentProps<typeof Sidebar>) {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu className="group-data-[collapsible=icon]:items-center">
+              <SidebarMenuItem className="hidden group-data-[collapsible=icon]:block">
+                <SidebarMenuButton
+                  isActive={pathname === "/search"}
+                  className="justify-center"
+                  onClick={() =>
+                    pathname === "/search" ? router.back() : router.push("/search")
+                  }
+                >
+                  <SearchIcon className="text-muted-foreground size-3.5!" />
+                </SidebarMenuButton>
+              </SidebarMenuItem>
               {navItems.map((item) => {
                 const isActive =
                   pathname === item.url || pathname.startsWith(item.url + "/")
@@ -149,21 +161,28 @@ function GpAppSidebar(props: React.ComponentProps<typeof Sidebar>) {
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
-  const isSearchActive = pathname === "/search"
+  const hideHeader = pathname === "/libraries" || pathname === "/search"
+
+  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [prevPathname, setPrevPathname] = useState(pathname)
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname)
+    setSidebarOpen(pathname !== "/libraries")
+  }
 
   return (
-    <SidebarProvider>
+    <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
       <GpAppSidebar />
       <SidebarInset>
-        <header className="sticky top-0 z-10 flex h-16 items-center gap-2 border-b bg-background px-4">
-          <SidebarTrigger className="md:hidden" />
-          {!isSearchActive && (
+        {!hideHeader && (
+          <header className="sticky top-0 z-10 flex h-16 items-center gap-2 border-b bg-background px-4">
+            <SidebarTrigger className="md:hidden" />
             <Button variant="outline" size="sm" className="ml-auto">
               <BellIcon />
               Notifications
             </Button>
-          )}
-        </header>
+          </header>
+        )}
         <main className="flex-1">{children}</main>
       </SidebarInset>
     </SidebarProvider>
