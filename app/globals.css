@@ -251,6 +251,15 @@
   }
 }
 
+@keyframes toast-countdown-ring {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 62.83;
+  }
+}
+
 @keyframes char-reveal {
   from {
     opacity: 0;

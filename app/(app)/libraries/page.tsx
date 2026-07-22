@@ -754,6 +754,62 @@ export default function LibrariesPage() {
     })
   }
 
+  function showUndoToast(message: string, onUndo: () => void) {
+    toast.custom(
+      (id) => (
+        <div className="flex w-80 items-center gap-3 rounded-lg border bg-toaster px-4 py-3 shadow-lg">
+          <svg viewBox="0 0 24 24" className="size-5 shrink-0 -rotate-90">
+            <circle
+              cx="12"
+              cy="12"
+              r="10"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3"
+              className="text-muted-foreground/25"
+            />
+            <circle
+              cx="12"
+              cy="12"
+              r="10"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeDasharray="62.83"
+              className="text-primary"
+              style={{ animation: "toast-countdown-ring 5000ms linear forwards" }}
+            />
+          </svg>
+          <p className="min-w-0 flex-1 truncate text-sm">{message}</p>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              onUndo()
+              toast.dismiss(id)
+            }}
+          >
+            Undo
+          </Button>
+        </div>
+      ),
+      { duration: 5000 },
+    )
+  }
+
+  function showSavedToast(message: string) {
+    toast.custom(
+      () => (
+        <div className="flex w-80 items-center gap-3 rounded-lg border bg-toaster px-4 py-3 shadow-lg">
+          <CheckCircle2Icon className="size-5 shrink-0 text-status-positive" />
+          <p className="min-w-0 flex-1 truncate text-sm">{message}</p>
+        </div>
+      ),
+      { duration: 3000 },
+    )
+  }
+
   function deleteQuestion(libraryId: string, questionText: string) {
     const list = questionsByLibrary[libraryId] ?? []
     const index = list.findIndex((q) => q.question === questionText)
@@ -764,36 +820,13 @@ export default function LibrariesPage() {
       [libraryId]: (prev[libraryId] ?? []).filter((q) => q.question !== questionText),
     }))
     setDeleteConfirmFor(null)
-    toast.custom(
-      (id) => (
-        <div className="flex w-full items-center gap-3 rounded-lg border bg-toaster px-4 py-3 shadow-lg">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm">Question deleted</p>
-            <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full rounded-full bg-primary"
-                style={{ animation: "toast-countdown 5000ms linear forwards" }}
-              />
-            </div>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setQuestionsByLibrary((prev) => {
-                const arr = [...(prev[libraryId] ?? [])]
-                arr.splice(index, 0, removed)
-                return { ...prev, [libraryId]: arr }
-              })
-              toast.dismiss(id)
-            }}
-          >
-            Undo
-          </Button>
-        </div>
-      ),
-      { duration: 5000 },
-    )
+    showUndoToast("Question deleted", () => {
+      setQuestionsByLibrary((prev) => {
+        const arr = [...(prev[libraryId] ?? [])]
+        arr.splice(index, 0, removed)
+        return { ...prev, [libraryId]: arr }
+      })
+    })
   }
 
   function unarchiveQuestion(libraryId: string, questionText: string) {
@@ -819,32 +852,7 @@ export default function LibrariesPage() {
         next.delete(questionText)
         return next
       })
-      toast.custom(
-        (id) => (
-          <div className="flex w-full items-center gap-3 rounded-lg border bg-toaster px-4 py-3 shadow-lg">
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm">Question archived</p>
-              <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-primary"
-                  style={{ animation: "toast-countdown 5000ms linear forwards" }}
-                />
-              </div>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                unarchiveQuestion(libraryId, questionText)
-                toast.dismiss(id)
-              }}
-            >
-              Undo
-            </Button>
-          </div>
-        ),
-        { duration: 5000 },
-      )
+      showUndoToast("Question archived", () => unarchiveQuestion(libraryId, questionText))
     }, 300)
   }
 
@@ -1747,7 +1755,7 @@ export default function LibrariesPage() {
                                           draftQuestion,
                                         )
                                         setEditingQuestion(null)
-                                        toast.success("Changes saved")
+                                        showSavedToast("Changes saved")
                                       }}
                                     >
                                       Save changes
