@@ -35,8 +35,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/vui/dropdown-menu"
 import { navItems } from "@/lib/nav-config"
+import { GlobalSearchDialog } from "@/components/global-search-dialog"
 
-function GpAppSidebar(props: React.ComponentProps<typeof Sidebar>) {
+function GpAppSidebar({
+  onSearchClick,
+  ...props
+}: React.ComponentProps<typeof Sidebar> & { onSearchClick: () => void }) {
   const pathname = usePathname()
   const router = useRouter()
 
@@ -62,12 +66,7 @@ function GpAppSidebar(props: React.ComponentProps<typeof Sidebar>) {
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem className="group-data-[collapsible=icon]:hidden">
-            <SidebarMenuButton
-              size={"sm"}
-              className="border px-2"
-              isActive={pathname === "/search"}
-              onClick={() => (pathname === "/search" ? router.back() : router.push("/search"))}
-            >
+            <SidebarMenuButton size={"sm"} className="border px-2" onClick={onSearchClick}>
               <SearchIcon className="size-3!" />
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -75,17 +74,11 @@ function GpAppSidebar(props: React.ComponentProps<typeof Sidebar>) {
       </SidebarHeader>
 
       <SidebarContent>
-        <SidebarGroup>
+        <SidebarGroup className="group-data-[collapsible=icon]:pt-0">
           <SidebarGroupContent>
             <SidebarMenu className="group-data-[collapsible=icon]:items-center">
               <SidebarMenuItem className="hidden group-data-[collapsible=icon]:block">
-                <SidebarMenuButton
-                  isActive={pathname === "/search"}
-                  className="justify-center"
-                  onClick={() =>
-                    pathname === "/search" ? router.back() : router.push("/search")
-                  }
-                >
+                <SidebarMenuButton className="justify-center" onClick={onSearchClick}>
                   <SearchIcon className="text-muted-foreground size-3.5!" />
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -160,20 +153,23 @@ function GpAppSidebar(props: React.ComponentProps<typeof Sidebar>) {
   )
 }
 
+const pagesWithSecondaryPanel = ["/libraries", "/workload"]
+
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
-  const hideHeader = pathname === "/libraries" || pathname === "/search"
+  const hideHeader = pagesWithSecondaryPanel.includes(pathname)
+  const [searchOpen, setSearchOpen] = useState(false)
 
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [prevPathname, setPrevPathname] = useState(pathname)
   if (pathname !== prevPathname) {
     setPrevPathname(pathname)
-    setSidebarOpen(pathname !== "/libraries")
+    setSidebarOpen(!pagesWithSecondaryPanel.includes(pathname))
   }
 
   return (
     <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
-      <GpAppSidebar />
+      <GpAppSidebar onSearchClick={() => setSearchOpen(true)} />
       <SidebarInset>
         {!hideHeader && (
           <header className="sticky top-0 z-10 flex h-16 items-center gap-2 border-b bg-background px-4">
@@ -186,6 +182,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         )}
         <main className="flex-1">{children}</main>
       </SidebarInset>
+      <GlobalSearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
     </SidebarProvider>
   )
 }

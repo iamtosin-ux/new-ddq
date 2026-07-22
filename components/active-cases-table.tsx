@@ -1,7 +1,9 @@
 "use client"
 
+import { useState } from "react"
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/vui/card"
 import { Badge } from "@/components/vui/badge"
+import { Button } from "@/components/vui/button"
 import { Progress } from "@/components/vui/progress"
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/vui/avatar"
 import {
@@ -12,6 +14,15 @@ import {
   TableHead,
   TableCell,
 } from "@/components/vui/table"
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuCheckboxItem,
+} from "@/components/vui/dropdown-menu"
+import { SettingsIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 type CaseStatus = "overdue" | "in-progress" | "on-track"
@@ -111,11 +122,41 @@ const caseColumns = [
 
 type CaseColumnKey = (typeof caseColumns)[number]["key"]
 
-const teamMembers: Record<string, { color: string; image?: string }> = {
-  SO: { color: "bg-avatar-color-1", image: "https://i.pravatar.cc/64?img=47" },
-  AR: { color: "bg-avatar-color-2" },
-  PK: { color: "bg-avatar-color-3" },
-  JM: { color: "bg-avatar-color-4", image: "https://i.pravatar.cc/64?img=33" },
+export const teamMembers: Record<string, { color: string; image?: string; online: boolean }> = {
+  SO: { color: "bg-avatar-color-1", image: "https://i.pravatar.cc/64?img=47", online: true },
+  AR: { color: "bg-avatar-color-2", online: false },
+  PK: { color: "bg-avatar-color-3", online: true },
+  JM: { color: "bg-avatar-color-4", image: "https://i.pravatar.cc/64?img=33", online: false },
+}
+
+export function TeammateAvatar({
+  initials,
+  className,
+  showStatus = true,
+}: {
+  initials: string
+  className?: string
+  showStatus?: boolean
+}) {
+  const member = teamMembers[initials]
+  return (
+    <div className="relative inline-flex shrink-0">
+      <Avatar className={cn("size-6 border-2 border-background", className)}>
+        {member?.image && <AvatarImage src={member.image} alt={initials} />}
+        <AvatarFallback className={cn("text-[10px] text-white", member?.color)}>
+          {initials}
+        </AvatarFallback>
+      </Avatar>
+      {showStatus && (
+        <span
+          className={cn(
+            "absolute -right-0.5 -bottom-0.5 size-2 rounded-full border-2 border-background",
+            member?.online ? "bg-status-positive" : "bg-status-neutral-foreground/40",
+          )}
+        />
+      )}
+    </div>
+  )
 }
 
 export function AssigneeAvatars({ assignees }: { assignees: string[] }) {
@@ -123,17 +164,9 @@ export function AssigneeAvatars({ assignees }: { assignees: string[] }) {
   const overflow = assignees.length - visible.length
   return (
     <div className="flex -space-x-2">
-      {visible.map((initials, i) => {
-        const member = teamMembers[initials]
-        return (
-          <Avatar key={i} className="size-6 border-2 border-background">
-            {member?.image && <AvatarImage src={member.image} alt={initials} />}
-            <AvatarFallback className={cn("text-[10px] text-white", member?.color)}>
-              {initials}
-            </AvatarFallback>
-          </Avatar>
-        )
-      })}
+      {visible.map((initials, i) => (
+        <TeammateAvatar key={i} initials={initials} showStatus={false} />
+      ))}
       {overflow > 0 && (
         <Avatar className="size-6 border-2 border-background">
           <AvatarFallback className="text-[10px]">+{overflow}</AvatarFallback>
@@ -174,13 +207,25 @@ const sortedCaseDeadlines = [...caseDeadlines].sort(
   (a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime(),
 )
 
-function CaseTable() {
+const defaultVisibleColumns: Record<CaseColumnKey, boolean> = {
+  assignees: true,
+  progress: true,
+  status: true,
+  deadline: true,
+}
+
+function CaseTable({
+  visibleColumns = defaultVisibleColumns,
+}: {
+  visibleColumns?: Record<CaseColumnKey, boolean>
+}) {
+  const columns = caseColumns.filter((column) => visibleColumns[column.key])
   return (
     <Table>
       <TableHeader>
         <TableRow>
           <TableHead>Case</TableHead>
-          {caseColumns.map((column) => (
+          {columns.map((column) => (
             <TableHead key={column.key}>{column.label}</TableHead>
           ))}
         </TableRow>
@@ -189,7 +234,7 @@ function CaseTable() {
         {sortedCaseDeadlines.map((item) => (
           <TableRow key={item.name}>
             <TableCell className="py-4 font-medium">{item.name}</TableCell>
-            {caseColumns.map((column) => (
+            {columns.map((column) => (
               <TableCell key={column.key} className="py-4">
                 <CaseCell item={item} columnKey={column.key} />
               </TableCell>
@@ -201,18 +246,58 @@ function CaseTable() {
   )
 }
 
+function ColumnSettingsMenu({
+  visibleColumns,
+  onToggle,
+}: {
+  visibleColumns: Record<CaseColumnKey, boolean>
+  onToggle: (key: CaseColumnKey, checked: boolean) => void
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon-sm" aria-label="Customize columns">
+          <SettingsIcon />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuLabel>Columns</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {caseColumns.map((column) => (
+          <DropdownMenuCheckboxItem
+            key={column.key}
+            checked={visibleColumns[column.key]}
+            onCheckedChange={(checked) => onToggle(column.key, checked)}
+          >
+            {column.label}
+          </DropdownMenuCheckboxItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 export function ActiveCasesToolbarAndTable() {
   return <CaseTable />
 }
 
 export function ActiveCasesTable() {
+  const [visibleColumns, setVisibleColumns] =
+    useState<Record<CaseColumnKey, boolean>>(defaultVisibleColumns)
+
   return (
     <Card className="gap-0 py-0">
-      <CardHeader className="py-5">
+      <CardHeader className="flex flex-row items-center justify-between py-5">
         <CardTitle>Active cases</CardTitle>
+        <ColumnSettingsMenu
+          visibleColumns={visibleColumns}
+          onToggle={(key, checked) =>
+            setVisibleColumns((prev) => ({ ...prev, [key]: checked }))
+          }
+        />
       </CardHeader>
       <CardContent className="px-4">
-        <CaseTable />
+        <CaseTable visibleColumns={visibleColumns} />
       </CardContent>
     </Card>
   )

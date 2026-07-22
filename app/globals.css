@@ -136,6 +136,8 @@
   --color-textarea-border: var(--textarea-border, var(--input-border, var(--input)));
   --color-textarea-background: var(--textarea-background, var(--input-background, transparent));
   --shadow-textarea: var(--textarea-shadow, var(--input-shadow, var(--shadow-xs)));
+  --color-chart-tooltip: var(--chart-tooltip, var(--background));
+  --color-chart-tooltip-border: var(--chart-tooltip-border, oklch(var(--border) / 50%));
 }
 
 @layer base {
@@ -173,6 +175,7 @@
   --chart-5: oklch(0.769 0.188 70.08);
   --sidebar: #fcfcfc;
   --shadow-card: none;
+  --card-radius: 1rem;
   --status-positive: oklch(0.62 0.17 150);
   --status-positive-foreground: oklch(0.98 0 0);
   --status-warning: oklch(0.75 0.16 75);

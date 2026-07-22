@@ -153,7 +153,7 @@ export default function FundsPage() {
             </CardContent>
           </Card>
         ) : (
-          <Card className="gap-0 py-0">
+          <Card className="gap-0 border-none py-0 shadow-none">
             <CardContent className="divide-y px-0">
               {filtered.map((fund) => {
                 const status = statusMeta[fund.status]
@@ -169,9 +169,9 @@ export default function FundsPage() {
                     <div className="min-w-0 flex-1">
                       <p className="font-medium">{fund.name}</p>
                       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                        <Badge variant="outline">{fund.type}</Badge>
-                        <Badge variant="outline">{fund.ticker}</Badge>
-                        <Badge variant="outline">{fund.assetClass}</Badge>
+                        <Badge variant="secondary">{fund.type}</Badge>
+                        <Badge variant="secondary">{fund.ticker}</Badge>
+                        <Badge variant="secondary">{fund.assetClass}</Badge>
                       </div>
                     </div>
                     <Badge variant="secondary" className={cn("shrink-0", status.badgeClass)}>
