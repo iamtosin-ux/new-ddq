@@ -1496,7 +1496,13 @@ export default function LibrariesPage() {
                                 <Input
                                   value={draftQuestion}
                                   onChange={(e) => setDraftQuestion(e.target.value)}
-                                  className="min-w-0 flex-1 font-semibold"
+                                  style={
+                                    {
+                                      "--input-radius": "0",
+                                      "--input-shadow": "none",
+                                    } as React.CSSProperties
+                                  }
+                                  className="-mx-5 h-auto min-w-0 flex-1 rounded-none border-0 border-b px-5 py-3 font-semibold focus-visible:ring-0"
                                 />
                               ) : (
                                 <p className="min-w-0 flex-1 font-semibold">{q.question}</p>
