@@ -57,7 +57,7 @@ export function CaseOutcomesChart({ weeks }: { weeks: number }) {
       : data
 
   return (
-    <Card className="gap-0 py-5">
+    <Card className="gap-4 py-5">
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
@@ -123,7 +123,7 @@ const bufferConfig = {
 
 export function BufferAtCloseChart() {
   return (
-    <Card className="gap-0 py-5">
+    <Card className="gap-4 py-5">
       <CardHeader>
         <CardTitle>Buffer at close</CardTitle>
         <CardDescription>

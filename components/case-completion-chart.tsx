@@ -35,7 +35,7 @@ export function AverageCaseTimeChart({ weeks = 8 }: { weeks?: number }) {
   const data = completionTrend.slice(-weeks)
 
   return (
-    <Card className="gap-0 py-5">
+    <Card className="gap-4 py-5">
       <CardHeader>
         <CardTitle>Average time spent on a case</CardTitle>
       </CardHeader>
@@ -120,7 +120,7 @@ export function TeamCompletionTimeChart() {
   const fastest = data[data.length - 1]
 
   return (
-    <Card className="gap-0 py-5">
+    <Card className="gap-4 py-5">
       <CardHeader>
         <CardTitle>Time to close a case, by teammate</CardTitle>
       </CardHeader>

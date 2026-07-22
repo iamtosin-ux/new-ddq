@@ -34,7 +34,6 @@ import {
   type WorkloadItem,
 } from "@/lib/workload-data"
 import { formatDate } from "@/lib/cases-data"
-import { WorkloadByStatusCard } from "@/components/workload-breakdown"
 import { AverageCaseTimeChart } from "@/components/case-completion-chart"
 import { CaseOutcomesChart, BufferAtCloseChart } from "@/components/case-outcome-charts"
 import { TeammateAvatar, AssigneeAvatars } from "@/components/active-cases-table"
@@ -183,12 +182,47 @@ function SortableHead({
   )
 }
 
-function StatCard({ value, label }: { value: string; label: string }) {
+function computeDelta(label: string, current: number) {
+  let hash = 0
+  for (let i = 0; i < label.length; i++) {
+    hash = (hash << 5) - hash + label.charCodeAt(i)
+    hash |= 0
+  }
+  const pctChange = ((((hash % 60) + 60) % 60) - 20) / 100
+  const previous = Math.max(0, Math.round(current / (1 + pctChange)))
+  return current - previous
+}
+
+function StatCard({
+  value,
+  label,
+  delta,
+}: {
+  value: string
+  label: string
+  delta: number
+}) {
   return (
     <Card className="py-5" style={{ "--card-radius": "1rem" } as React.CSSProperties}>
-      <CardContent className="flex flex-col gap-2 px-5">
-        <p className="truncate text-3xl font-semibold">{value}</p>
-        <span className="text-sm text-muted-foreground">{label}</span>
+      <CardContent className="flex items-center justify-between gap-3 px-5">
+        <div className="flex items-baseline gap-2">
+          <span className="text-2xl font-semibold">{value}</span>
+          <span className="text-sm text-muted-foreground">{label}</span>
+        </div>
+        {delta !== 0 && (
+          <Badge
+            variant="secondary"
+            className={cn(
+              "shrink-0",
+              delta > 0
+                ? "bg-status-positive/15 text-status-positive"
+                : "bg-status-critical/15 text-status-critical",
+            )}
+          >
+            {delta > 0 ? "+" : ""}
+            {delta} vs 30d
+          </Badge>
+        )}
       </CardContent>
     </Card>
   )
@@ -633,16 +667,8 @@ export default function WorkloadPage() {
               </div>
             ) : (
               <div className="mx-auto flex max-w-[62.4rem] flex-col gap-6">
-                <h3 className="text-lg font-semibold">Analytics</h3>
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                  <StatCard value={String(totalQuestionsCount)} label="Total questions" />
-                  <StatCard value={String(caseCount)} label="Cases" />
-                  <StatCard value={String(unansweredCount)} label="Unanswered" />
-                  <StatCard value={String(inProgressCount)} label="In progress" />
-                  <StatCard value={String(pendingReviewCount)} label="Pending review" />
-                  <StatCard value={String(approvedCount)} label="Approved" />
-                </div>
-                <div className="flex items-center justify-end">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-lg font-semibold">Analytics</h3>
                   <Select value={dateRange} onValueChange={setDateRange}>
                     <SelectTrigger size="sm" className="w-40">
                       <SelectValue placeholder="Date range" />
@@ -656,10 +682,41 @@ export default function WorkloadPage() {
                     </SelectContent>
                   </Select>
                 </div>
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                  <StatCard
+                    value={String(totalQuestionsCount)}
+                    label="Total questions"
+                    delta={computeDelta("Total questions", totalQuestionsCount)}
+                  />
+                  <StatCard
+                    value={String(caseCount)}
+                    label="Cases"
+                    delta={computeDelta("Cases", caseCount)}
+                  />
+                  <StatCard
+                    value={String(unansweredCount)}
+                    label="Unanswered"
+                    delta={computeDelta("Unanswered", unansweredCount)}
+                  />
+                  <StatCard
+                    value={String(inProgressCount)}
+                    label="In progress"
+                    delta={computeDelta("In progress", inProgressCount)}
+                  />
+                  <StatCard
+                    value={String(pendingReviewCount)}
+                    label="Pending review"
+                    delta={computeDelta("Pending review", pendingReviewCount)}
+                  />
+                  <StatCard
+                    value={String(approvedCount)}
+                    label="Approved"
+                    delta={computeDelta("Approved", approvedCount)}
+                  />
+                </div>
                 <AverageCaseTimeChart weeks={rangeWeeks} />
                 <CaseOutcomesChart weeks={rangeWeeks} />
                 <BufferAtCloseChart />
-                <WorkloadByStatusCard items={filteredItems} />
               </div>
             )}
         </div>
