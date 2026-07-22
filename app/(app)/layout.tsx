@@ -51,12 +51,13 @@ function GpAppSidebar(props: React.ComponentProps<typeof Sidebar>) {
             >
               {/* Replace with your logo */}
               <div className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded text-sm shadow-sm shrink-0">
-                D
+                C
               </div>
-              <div className="flex items-center leading-none group-data-[collapsible=icon]:sr-only shrink-0">
-                <span data-slot="sidebar-title" className="font-medium tracking-[0.3em]">
-                  DDQ
+              <div className="flex flex-col gap-0.5 leading-none group-data-[collapsible=icon]:sr-only shrink-0">
+                <span data-slot="sidebar-title" className="font-medium">
+                  Celestial
                 </span>
+                <span className="text-muted-foreground text-xs">DDQ</span>
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
