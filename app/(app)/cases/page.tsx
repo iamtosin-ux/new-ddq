@@ -43,6 +43,7 @@ import {
   allStatuses,
   getStatus,
   deadlineTag,
+  daysBetween,
   formatDate,
   type CaseStatus,
   type DdqCase,
@@ -56,8 +57,15 @@ import {
 } from "lucide-react"
 
 function CaseCard({ item, today }: { item: DdqCase & { status: CaseStatus }; today: Date }) {
-  const tag = deadlineTag(item.deadline, today)
+  const status = statusMeta[item.status]
   const pct = (item.answered / item.total) * 100
+  const diff = daysBetween(new Date(item.deadline), today)
+  const countLabel =
+    diff < 0
+      ? `${Math.abs(diff)} ${Math.abs(diff) === 1 ? "day" : "days"}`
+      : diff === 0
+        ? "Due today"
+        : `${diff} ${diff === 1 ? "day" : "days"} left`
   return (
     <Card className="py-5">
       <CardContent className="flex flex-col gap-3">
@@ -66,28 +74,33 @@ function CaseCard({ item, today }: { item: DdqCase & { status: CaseStatus }; tod
             <p className="truncate font-medium">{item.lp}</p>
             <p className="truncate text-xs text-muted-foreground">{item.description}</p>
           </div>
-          <Badge
-            variant="secondary"
-            className={cn(
-              "shrink-0",
-              tag.overdue
-                ? "bg-status-critical/15 text-status-critical"
-                : "bg-status-neutral text-status-neutral-foreground",
+          <div className="flex shrink-0 items-center gap-1.5">
+            {diff !== 0 && (
+              <span
+                className={cn(
+                  "text-xs whitespace-nowrap",
+                  diff < 0 ? "font-medium text-status-critical" : "text-muted-foreground",
+                )}
+              >
+                {countLabel}
+              </span>
             )}
-          >
-            {tag.label}
-          </Badge>
+            <Badge variant="secondary" className={status.badgeClass}>
+              {status.label}
+            </Badge>
+          </div>
         </div>
-        <div className="flex items-center gap-5 text-xs text-muted-foreground">
+        <div className="flex flex-col gap-1 text-xs text-muted-foreground sm:flex-row sm:items-center sm:gap-5">
           <span className="flex items-center gap-1">
-            <Building2Icon className="size-3" />
+            <Building2Icon className="size-3 shrink-0" />
             {item.fund}
           </span>
           <span className="flex items-center gap-1">
-            <CalendarIcon className="size-3" />
+            <CalendarIcon className="size-3 shrink-0" />
             Created {formatDate(item.createdAt)}
           </span>
         </div>
+        <AssigneeAvatars assignees={item.assignees} />
         <div className="flex items-center gap-2">
           <Progress value={pct} className="h-1.5" />
           <span className="shrink-0 text-xs text-muted-foreground">

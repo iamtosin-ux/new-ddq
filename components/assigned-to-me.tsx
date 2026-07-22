@@ -4,12 +4,7 @@ import { useState } from "react"
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/vui/card"
 import { Badge } from "@/components/vui/badge"
 import { cn } from "@/lib/utils"
-import {
-  ChevronDownIcon,
-  CheckCircle2Icon,
-  TimerIcon,
-  type LucideIcon,
-} from "lucide-react"
+import { ChevronDownIcon, type LucideIcon } from "lucide-react"
 
 export type QuestionStatus = "unanswered" | "in-progress" | "done"
 
@@ -22,7 +17,7 @@ export const statusBadgeClass: Record<QuestionStatus, string> = {
 export const statusLabel: Record<QuestionStatus, string> = {
   unanswered: "Unanswered",
   "in-progress": "In progress",
-  done: "Done",
+  done: "Completed",
 }
 
 export function TodayTimerIcon({ className }: { className?: string }) {
@@ -65,10 +60,27 @@ function OverdueAlertIcon({ className }: { className?: string }) {
   )
 }
 
+function CompletedCheckIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      className={className}
+    >
+      <path
+        d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"
+        fill="currentColor"
+      />
+    </svg>
+  )
+}
+
 export type GroupIconMeta = {
   Icon: LucideIcon | typeof TodayTimerIcon
   iconClass: string
-  filled?: boolean
 }
 
 export const groupIconMeta: Record<string, GroupIconMeta> = {
@@ -81,11 +93,11 @@ export const groupIconMeta: Record<string, GroupIconMeta> = {
     iconClass: "text-status-critical",
   },
   Upcoming: {
-    Icon: TimerIcon,
+    Icon: TodayTimerIcon,
     iconClass: "text-muted-foreground",
   },
   Completed: {
-    Icon: CheckCircle2Icon,
+    Icon: CompletedCheckIcon,
     iconClass: "text-status-positive",
   },
 }
@@ -195,10 +207,7 @@ export function TaskRow({
   const overdueDays = item.overdue && item.dueDate ? daysBetween(today, new Date(item.dueDate)) : 0
   return (
     <div className="flex items-center gap-3 py-3">
-      <meta.Icon
-        className={cn("size-4 shrink-0", meta.iconClass)}
-        fill={meta.filled ? "currentColor" : "none"}
-      />
+      <meta.Icon className={cn("size-4 shrink-0", meta.iconClass)} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm">{item.question}</p>
         <p className="truncate text-xs text-muted-foreground">{item.case}</p>

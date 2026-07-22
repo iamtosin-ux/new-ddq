@@ -112,6 +112,13 @@
   --color-avatar-color-2: var(--avatar-color-2);
   --color-avatar-color-3: var(--avatar-color-3);
   --color-avatar-color-4: var(--avatar-color-4);
+  --color-category-general: var(--category-general);
+  --color-category-compliance: var(--category-compliance);
+  --color-category-esg: var(--category-esg);
+  --color-category-finance: var(--category-finance);
+  --color-category-legal: var(--category-legal);
+  --color-category-tax: var(--category-tax);
+  --color-category-foreground: var(--category-foreground);
   --radius-select: var(--select-radius, var(--input-radius, var(--radius-md)));
   --color-select-border: var(--select-border, var(--input-border, var(--input)));
   --color-select-background: var(--select-background, var(--input-background, transparent));
@@ -200,6 +207,13 @@
   --avatar-color-2: oklch(0.5 0.1 195);
   --avatar-color-3: oklch(0.55 0.19 10);
   --avatar-color-4: oklch(0.52 0.12 55);
+  --category-general: oklch(0.4 0.02 260);
+  --category-compliance: oklch(0.55 0.22 25);
+  --category-esg: oklch(0.55 0.15 145);
+  --category-finance: oklch(0.5 0.17 255);
+  --category-legal: oklch(0.48 0.18 300);
+  --category-tax: oklch(0.55 0.13 55);
+  --category-foreground: oklch(0.98 0 0);
 }
 
 .dark {
@@ -237,4 +251,42 @@
   --status-positive: oklch(0.55 0.14 150);
   --status-warning: oklch(0.68 0.14 75);
   --status-info: oklch(0.55 0.12 250);
+}
+
+@keyframes shimmer-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes toast-countdown {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0%;
+  }
+}
+
+@keyframes toast-countdown-ring {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 62.83;
+  }
+}
+
+@keyframes char-reveal {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
 }

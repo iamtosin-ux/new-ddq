@@ -164,15 +164,7 @@ function CaseCell({
 		case "assignees":
 			return <AssigneeAvatars assignees={item.assignees} />
 		case "deadline":
-			return (
-				<span
-					className={cn(
-						item.status === "overdue" && "font-medium text-status-critical",
-					)}
-				>
-					{item.due}
-				</span>
-			)
+			return <span>{item.due}</span>
 		case "progress":
 			return (
 				<div className="flex items-center gap-2">
