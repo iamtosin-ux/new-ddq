@@ -7,12 +7,8 @@ import { toast } from "sonner"
 import {
 	PageWrapper,
 	PageContent,
-	PageHeader,
-	PageHeaderBack,
-	PageHeaderContent,
-	PageHeaderTitle,
-	PageHeaderActions,
 } from "@/components/vui/layout/page-layout"
+import { usePageHeader } from "@/components/page-header-context"
 import { Button } from "@/components/vui/button"
 import { Card, CardContent } from "@/components/vui/card"
 import { Checkbox } from "@/components/vui/checkbox"
@@ -28,6 +24,14 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/vui/dialog"
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from "@/components/vui/dropdown-menu"
 import {
 	Select,
 	SelectTrigger,
@@ -45,6 +49,10 @@ import {
 } from "@/components/vui/table"
 import { ChipsComboboxCell } from "@/components/cell-renderers/chips-combobox-cell"
 import { CaseAnswerWorkspace } from "@/components/case-answer-workspace"
+import { CaseSummaryView } from "@/components/case-summary-view"
+import { SectionNavHeader } from "@/components/section-nav-header"
+import { QuestionStepper } from "@/components/question-stepper"
+import { QuestionTableGrid } from "@/components/question-table-grid"
 import { cn } from "@/lib/utils"
 import {
 	addDdqQuestion,
@@ -61,12 +69,21 @@ import {
 	type IngestPhase,
 } from "@/lib/ddq"
 import {
+	ArrowLeft,
+	CheckIcon,
+	ChevronDownIcon,
 	CircleCheckIcon,
 	CircleIcon,
 	LoaderCircleIcon,
 	PlusIcon,
+	SendIcon,
 	Trash2Icon,
 } from "lucide-react"
+
+const mainTabs = [
+	{ key: "summary", label: "Summary" },
+	{ key: "questions", label: "Questions" },
+] as const
 
 const phaseLabels: Record<(typeof ingestPhases)[number], string> = {
 	extracting: "Extract",
@@ -135,7 +152,10 @@ function AssigneeSelect({
 			value={value ?? "unassigned"}
 			onValueChange={(v) => onChange(v === "unassigned" ? null : v)}
 		>
-			<SelectTrigger size="sm" className="w-40">
+			<SelectTrigger
+				size="sm"
+				className="w-40 border-0! bg-transparent! shadow-none! hover:bg-accent [&>svg:last-child]:hidden"
+			>
 				<SelectValue />
 			</SelectTrigger>
 			<SelectContent>
@@ -259,6 +279,7 @@ export default function CaseDetailPage() {
 	const [activeSection, setActiveSection] = useState<string>("all")
 	const [selected, setSelected] = useState<Set<string>>(new Set())
 	const [addOpen, setAddOpen] = useState(false)
+	const [mainTab, setMainTab] = useState<"summary" | "questions">("questions")
 
 	const caseQuery = useQuery({
 		queryKey: ["ddq-case", caseId],
@@ -367,13 +388,39 @@ export default function CaseDetailPage() {
 		})
 	}
 
-	async function bulkReview() {
+	const allSelectedReviewed =
+		someSelected && [...selected].every((id) => questions.find((q) => q.id === id)?.reviewed)
+
+	async function bulkToggleReviewed() {
+		const nextReviewed = !allSelectedReviewed
 		await Promise.all(
 			[...selected].map((id) =>
-				patchDdqQuestion(caseId, id, { reviewed: true }).catch(() => null),
+				patchDdqQuestion(caseId, id, { reviewed: nextReviewed }).catch(() => null),
 			),
 		)
 		setSelected(new Set())
+		invalidate()
+	}
+
+	async function bulkApplyFundTag(tag: string) {
+		await Promise.all(
+			[...selected].map((id) => {
+				const question = questions.find((q) => q.id === id)
+				if (!question || question.fundTags.includes(tag)) return null
+				return patchDdqQuestion(caseId, id, {
+					fundTags: [...question.fundTags, tag],
+				}).catch(() => null)
+			}),
+		)
+		invalidate()
+	}
+
+	async function bulkRemoveFundTag() {
+		await Promise.all(
+			[...selected].map((id) =>
+				patchDdqQuestion(caseId, id, { fundTags: [] }).catch(() => null),
+			),
+		)
 		invalidate()
 	}
 
@@ -398,18 +445,63 @@ export default function CaseDetailPage() {
 		},
 	})
 
+	const isInProgressView = !caseQuery.isError && !!ddqCase && ddqCase.status === "in-progress"
+	const approvedCount = questions.filter((q) => q.answerStatus === "approved").length
+	const allApproved = questions.length > 0 && approvedCount === questions.length
+
+	function sendDdq() {
+		if (!ddqCase) return
+		toast.success("DDQ sent", {
+			description: `The completed questionnaire is on its way to ${ddqCase.lp}.`,
+		})
+	}
+
+	usePageHeader(
+		<div className="flex min-w-0 items-center gap-2">
+			<Button
+				variant="outline"
+				size="icon-sm"
+				aria-label="Back to cases"
+				onClick={() => router.push("/cases")}
+			>
+				<ArrowLeft />
+			</Button>
+			<h1 className="min-w-0 flex-1 truncate text-lg font-semibold">
+				{caseQuery.isError
+					? "Case not found"
+					: (ddqCase?.title ?? <Skeleton className="h-6 w-40" />)}
+			</h1>
+			{isInProgressView ? (
+				<span className="hidden shrink-0 text-sm text-muted-foreground sm:inline">
+					{approvedCount} of {questions.length} approved
+				</span>
+			) : (
+				!caseQuery.isError && (
+					<span className="hidden shrink-0 text-sm text-muted-foreground sm:inline">
+						{reviewedCount} of {questions.length} reviewed
+					</span>
+				)
+			)}
+		</div>,
+		caseQuery.isError ? null : isInProgressView ? (
+			<Button disabled={!allApproved} onClick={sendDdq}>
+				<SendIcon />
+				Send DDQ
+			</Button>
+		) : (
+			<Button
+				disabled={!ddqCase || ingesting || confirmCase.isPending}
+				onClick={() => confirmCase.mutate()}
+			>
+				<CircleCheckIcon />
+				{confirmCase.isPending ? "Creating..." : "Create DDQ"}
+			</Button>
+		),
+	)
+
 	if (caseQuery.isError) {
 		return (
 			<PageWrapper variant="full">
-				<PageHeader>
-					<PageHeaderBack
-						onClick={() => router.push("/cases")}
-						aria-label="Back to cases"
-					/>
-					<PageHeaderContent>
-						<PageHeaderTitle>Case not found</PageHeaderTitle>
-					</PageHeaderContent>
-				</PageHeader>
 				<PageContent>
 					<Card>
 						<CardContent className="py-12 text-center text-sm text-muted-foreground">
@@ -423,12 +515,11 @@ export default function CaseDetailPage() {
 		)
 	}
 
-	if (ddqCase && ddqCase.status === "in-progress") {
+	if (isInProgressView && ddqCase) {
 		return (
 			<CaseAnswerWorkspace
 				ddqCase={ddqCase}
 				questions={questions}
-				onBack={() => router.push("/cases")}
 				onPatch={(questionId, patch) =>
 					patchQuestion.mutate({ questionId, patch })
 				}
@@ -439,75 +530,56 @@ export default function CaseDetailPage() {
 	return (
 		<PageWrapper
 			variant="full"
-			className="pb-0! flex h-[calc(100svh-4rem)] flex-col overflow-hidden py-4!"
+			className="pb-0! flex h-[calc(100svh-4rem)] flex-col overflow-hidden py-0!"
 		>
-			<PageHeader className="shrink-0 mb-3!">
-				<PageHeaderBack
-					onClick={() => router.push("/cases")}
-					aria-label="Back to cases"
-				/>
-				<PageHeaderContent>
-					<PageHeaderTitle>
-						{ddqCase?.title ?? <Skeleton className="h-6 w-48" />}
-					</PageHeaderTitle>
-					{/* {ddqCase && (
-						<PageHeaderDescription>
-							Draft review · {ddqCase.owner} · due{" "}
-							{formatDate(ddqCase.deadline)}
-						</PageHeaderDescription>
-					)} */}
-				</PageHeaderContent>
-				<PageHeaderActions>
-					<span className="text-sm text-muted-foreground">
-						{reviewedCount} of {questions.length} reviewed
-					</span>
-					<Button
-						disabled={!ddqCase || ingesting || confirmCase.isPending}
-						onClick={() => confirmCase.mutate()}
-					>
-						<CircleCheckIcon />
-						{confirmCase.isPending ? "Creating..." : "Create DDQ"}
-					</Button>
-				</PageHeaderActions>
-			</PageHeader>
-			<PageContent className="px-0! pt-0! pb-0! flex min-h-0 flex-1 flex-col overflow-hidden">
+			<PageContent className="border-t-0! px-0! pt-0! pb-0! space-y-0! flex min-h-0 flex-1 flex-col overflow-hidden">
+				<div role="tablist" className="flex shrink-0 items-center gap-4 overflow-x-auto border-b px-6 pt-2.5">
+					{mainTabs.map((tab) => (
+						<button
+							key={tab.key}
+							type="button"
+							role="tab"
+							aria-selected={mainTab === tab.key}
+							onClick={() => setMainTab(tab.key)}
+							className={cn(
+								"-mb-px border-b-2 py-2.5 text-sm font-medium transition-colors",
+								mainTab === tab.key
+									? "border-primary text-foreground"
+									: "border-transparent text-muted-foreground hover:text-foreground",
+							)}
+						>
+							{tab.label}
+						</button>
+					))}
+					<QuestionStepper status="unanswered" className="ml-auto" />
+				</div>
+
+				{mainTab === "summary" ? (
+					ddqCase && <CaseSummaryView ddqCase={ddqCase} questions={questions} activityByQuestion={{}} />
+				) : (
+					<>
 				{ddqCase && <IngestStepper phase={ddqCase.ingestPhase} />}
 
 				<div className="flex min-h-0 flex-1 flex-col gap-0 lg:flex-row">
-					<nav className="shrink-0 space-y-0.5 overflow-y-auto lg:w-64 border-r px-2 py-2.5">
-						<p className="px-2 pb-1 text-xs font-medium text-muted-foreground sr-only">
-							Sections
-						</p>
-						<button
-							type="button"
+					<nav className="shrink-0 overflow-y-auto lg:w-64 border-r">
+						<SectionNavHeader
+							label="All sections"
+							count={String(questions.length)}
+							active={activeSection === "all"}
+							done={questions.length > 0 && reviewedCount === questions.length}
 							onClick={() => setActiveSection("all")}
-							className={cn(
-								"flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted",
-								activeSection === "all" && "bg-muted font-medium",
-							)}
-						>
-							All sections
-							<span className="text-xs text-muted-foreground">
-								{questions.length}
-							</span>
-						</button>
+						/>
 						{sections.map((section) => {
 							const count = sectionCounts.get(section)
 							return (
-								<button
+								<SectionNavHeader
 									key={section}
-									type="button"
+									label={section}
+									count={count ? `${count.reviewed}/${count.total}` : ""}
+									active={activeSection === section}
+									done={!!count && count.total > 0 && count.reviewed === count.total}
 									onClick={() => setActiveSection(section)}
-									className={cn(
-										"flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted",
-										activeSection === section && "bg-muted font-medium",
-									)}
-								>
-									<span className="min-w-0 flex-1 truncate">{section}</span>
-									<span className="shrink-0 text-xs text-muted-foreground">
-										{count ? `${count.reviewed}/${count.total}` : ""}
-									</span>
-								</button>
+								/>
 							)
 						})}
 					</nav>
@@ -526,23 +598,6 @@ export default function CaseDetailPage() {
 								<label htmlFor="select-all" className="text-sm">
 									{someSelected ? `${selected.size} selected` : "Select all"}
 								</label>
-								{someSelected && (
-									<>
-										<Button variant="outline" size="sm" onClick={bulkReview}>
-											<CircleCheckIcon className="size-3.5" />
-											Mark reviewed
-										</Button>
-										<Button
-											variant="outline"
-											size="sm"
-											className="text-status-critical"
-											onClick={bulkDelete}
-										>
-											<Trash2Icon className="size-3.5" />
-											Delete
-										</Button>
-									</>
-								)}
 							</div>
 							<div className="flex items-center gap-3">
 								{ingesting && ddqCase && (
@@ -589,9 +644,10 @@ export default function CaseDetailPage() {
 												<TableHead className="w-20">#</TableHead>
 												<TableHead className="w-44">Section</TableHead>
 												<TableHead>Question</TableHead>
-												<TableHead className="w-20">Function tag</TableHead>
+												<TableHead className="w-28">Team</TableHead>
+												<TableHead className="w-44">Fund scope</TableHead>
 												<TableHead className="w-44">Assignee</TableHead>
-												<TableHead className="w-12">Done</TableHead>
+												<TableHead className="w-28">Ready for review</TableHead>
 												<TableHead className="w-10" />
 											</TableRow>
 										</TableHeader>
@@ -646,36 +702,37 @@ export default function CaseDetailPage() {
 														</Select>
 													</TableCell>
 													<TableCell className="max-w-md whitespace-normal">
-														<p className="text-sm">{q.text}</p>
+														<div className="space-y-2">
+															<p className="text-sm">{q.text}</p>
+															{q.table && <QuestionTableGrid table={q.table} />}
+														</div>
 													</TableCell>
 													<TableCell>
-														<div className="flex flex-wrap items-center gap-1.5">
-															<ChipsComboboxCell
-																value={q.functionTag ? [q.functionTag] : []}
-																options={functionTags}
-																maxSelected={1}
-																placeholder="Set function tag"
-																searchPlaceholder="Search functions"
-																onChange={(next) =>
-																	patchQuestion.mutate({
-																		questionId: q.id,
-																		patch: { functionTag: next[0] ?? null },
-																	})
-																}
-															/>
-															<ChipsComboboxCell
-																value={q.fundTags}
-																options={fundOptions}
-																placeholder="Add fund tag"
-																searchPlaceholder="Search funds"
-																onChange={(fundTags) =>
-																	patchQuestion.mutate({
-																		questionId: q.id,
-																		patch: { fundTags },
-																	})
-																}
-															/>
-														</div>
+														<ChipsComboboxCell
+															value={q.functionTag ? [q.functionTag] : []}
+															options={functionTags}
+															maxSelected={1}
+															searchPlaceholder="Search functions"
+															onChange={(next) =>
+																patchQuestion.mutate({
+																	questionId: q.id,
+																	patch: { functionTag: next[0] ?? null },
+																})
+															}
+														/>
+													</TableCell>
+													<TableCell>
+														<ChipsComboboxCell
+															value={q.fundTags}
+															options={fundOptions}
+															searchPlaceholder="Search funds"
+															onChange={(fundTags) =>
+																patchQuestion.mutate({
+																	questionId: q.id,
+																	patch: { fundTags },
+																})
+															}
+														/>
 													</TableCell>
 													<TableCell>
 														<AssigneeSelect
@@ -705,7 +762,9 @@ export default function CaseDetailPage() {
 															}
 														>
 															{q.reviewed ? (
-																<CircleCheckIcon className="size-4.5 text-status-positive" />
+																<span className="flex size-4.5 items-center justify-center rounded-full bg-status-positive text-white">
+																	<CheckIcon className="size-3" />
+																</span>
 															) : (
 																<CircleIcon className="size-4.5 text-muted-foreground/60" />
 															)}
@@ -730,6 +789,53 @@ export default function CaseDetailPage() {
 						)}
 					</div>
 				</div>
+
+				{mainTab === "questions" && someSelected && (
+					<div className="pointer-events-none fixed inset-x-0 bottom-6 z-20 flex justify-center">
+						<div className="pointer-events-auto flex items-center gap-2 rounded-xl border bg-background px-3 py-2 shadow-lg">
+							<span className="px-2 text-sm font-medium">{selected.size} selected</span>
+							<DropdownMenu>
+								<DropdownMenuTrigger asChild>
+									<Button variant="outline" size="sm">
+										Choose fund tag
+										<ChevronDownIcon className="size-3.5" />
+									</Button>
+								</DropdownMenuTrigger>
+								<DropdownMenuContent side="top" align="start">
+									<DropdownMenuLabel>Apply fund tags</DropdownMenuLabel>
+									{fundOptions.map((tag) => (
+										<DropdownMenuItem key={tag} onClick={() => bulkApplyFundTag(tag)}>
+											{tag}
+										</DropdownMenuItem>
+									))}
+									<DropdownMenuSeparator />
+									<DropdownMenuItem onClick={bulkRemoveFundTag}>
+										Remove tag
+									</DropdownMenuItem>
+								</DropdownMenuContent>
+							</DropdownMenu>
+							<Button variant="outline" size="sm" onClick={bulkToggleReviewed}>
+								{allSelectedReviewed ? (
+									<CircleIcon className="size-3.5" />
+								) : (
+									<CircleCheckIcon className="size-3.5" />
+								)}
+								{allSelectedReviewed ? "Mark unreviewed" : "Mark reviewed"}
+							</Button>
+							<Button
+								variant="outline"
+								size="sm"
+								className="text-status-critical"
+								onClick={bulkDelete}
+							>
+								<Trash2Icon className="size-3.5" />
+								Delete
+							</Button>
+						</div>
+					</div>
+				)}
+					</>
+				)}
 			</PageContent>
 
 			<AddQuestionDialog

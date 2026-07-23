@@ -3,14 +3,8 @@
 import { useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import {
-  PageWrapper,
-  PageContent,
-  PageHeader,
-  PageHeaderContent,
-  PageHeaderTitle,
-  PageHeaderActions,
-} from "@/components/vui/layout/page-layout"
+import { PageWrapper, PageContent } from "@/components/vui/layout/page-layout"
+import { usePageHeader } from "@/components/page-header-context"
 import { Card, CardContent } from "@/components/vui/card"
 import { Button } from "@/components/vui/button"
 import { Badge } from "@/components/vui/badge"
@@ -105,7 +99,10 @@ function CaseCard({ item, today }: { item: DdqCase & { status: CaseStatus }; tod
         </div>
         <AssigneeAvatars assignees={item.assignees} />
         <div className="flex items-center gap-2">
-          <Progress value={pct} className="h-1.5" />
+          <Progress
+            value={pct}
+            className="h-1.5 *:data-[slot=progress-indicator]:bg-status-positive"
+          />
           <span className="shrink-0 text-xs text-muted-foreground">
             {item.answered}/{item.total} done
           </span>
@@ -163,10 +160,10 @@ export default function CasesPage() {
   const [view, setView] = useState<"grid" | "list">("list")
   const [fundFilter, setFundFilter] = useState("all")
   const [selectedStatuses, setSelectedStatuses] = useState<Record<CaseStatus, boolean>>({
-    "not-started": true,
+    draft: true,
     "in-progress": true,
-    overdue: true,
     complete: true,
+    overdue: true,
   })
   const [sortBy, setSortBy] = useState<"deadline" | "created" | "completion">("deadline")
 
@@ -199,16 +196,13 @@ export default function CasesPage() {
       })
   }, [withStatus, fundFilter, selectedStatuses, selectedTeams, sortBy])
 
+  usePageHeader(
+    <h1 className="truncate text-lg font-semibold">DDQ Cases</h1>,
+    <NewDdqDialog />,
+  )
+
   return (
     <PageWrapper variant="full">
-      <PageHeader>
-        <PageHeaderContent>
-          <PageHeaderTitle>DDQ Cases</PageHeaderTitle>
-        </PageHeaderContent>
-        <PageHeaderActions>
-          <NewDdqDialog />
-        </PageHeaderActions>
-      </PageHeader>
       <PageContent className="border-t-0! pt-0!">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -333,7 +327,10 @@ export default function CasesPage() {
                         </TableCell>
                         <TableCell className="py-4">
                           <div className="flex items-center gap-2">
-                            <Progress value={pct} className="h-1.5 w-16" />
+                            <Progress
+                      value={pct}
+                      className="h-1.5 w-16 *:data-[slot=progress-indicator]:bg-status-positive"
+                    />
                             <span className="text-xs whitespace-nowrap text-muted-foreground">
                               {item.answered}/{item.total}
                             </span>

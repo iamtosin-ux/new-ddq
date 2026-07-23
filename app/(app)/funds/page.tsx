@@ -1,15 +1,8 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import {
-  PageWrapper,
-  PageContent,
-  PageHeader,
-  PageHeaderContent,
-  PageHeaderTitle,
-  PageHeaderDescription,
-  PageHeaderActions,
-} from "@/components/vui/layout/page-layout"
+import { PageWrapper, PageContent } from "@/components/vui/layout/page-layout"
+import { usePageHeader } from "@/components/page-header-context"
 import { Card, CardContent } from "@/components/vui/card"
 import { Button } from "@/components/vui/button"
 import { Badge } from "@/components/vui/badge"
@@ -96,20 +89,16 @@ export default function FundsPage() {
     return matchesQuery && matchesStatus && matchesAssetClass
   })
 
+  usePageHeader(
+    <h1 className="truncate text-lg font-semibold">Funds</h1>,
+    <Button>
+      <PlusIcon />
+      Add fund
+    </Button>,
+  )
+
   return (
     <PageWrapper variant="full">
-      <PageHeader>
-        <PageHeaderContent>
-          <PageHeaderTitle>Funds</PageHeaderTitle>
-          <PageHeaderDescription>Add and manage your funds</PageHeaderDescription>
-        </PageHeaderContent>
-        <PageHeaderActions>
-          <Button>
-            <PlusIcon />
-            Add fund
-          </Button>
-        </PageHeaderActions>
-      </PageHeader>
       <PageContent className="border-t-0! pt-0!">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative w-full max-w-sm">

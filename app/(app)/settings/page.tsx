@@ -1,11 +1,6 @@
-import {
-  PageWrapper,
-  PageContent,
-  PageHeader,
-  PageHeaderContent,
-  PageHeaderTitle,
-  PageHeaderDescription,
-} from "@/components/vui/layout/page-layout"
+"use client"
+
+import { PageWrapper, PageContent } from "@/components/vui/layout/page-layout"
 import {
   Card,
   CardHeader,
@@ -13,16 +8,13 @@ import {
   CardDescription,
   CardContent,
 } from "@/components/vui/card"
+import { usePageHeader } from "@/components/page-header-context"
 
 export default function SettingsPage() {
+  usePageHeader(<h1 className="truncate text-lg font-semibold">Settings</h1>)
+
   return (
     <PageWrapper variant="slim">
-      <PageHeader>
-        <PageHeaderContent>
-          <PageHeaderTitle>Settings</PageHeaderTitle>
-          <PageHeaderDescription>Manage your account preferences</PageHeaderDescription>
-        </PageHeaderContent>
-      </PageHeader>
       <PageContent>
         <Card>
           <CardHeader>

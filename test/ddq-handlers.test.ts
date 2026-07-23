@@ -17,10 +17,10 @@ describe("ddq case handlers", () => {
     expect(detail.ingestPhase).toBe("ready")
   })
 
-  it("returns 74 fully tagged and assigned questions", async () => {
+  it("returns 66 fully tagged and assigned questions", async () => {
     const res = await fetch(`${BASE}/cases/${CASE}/questions`)
     const questions = (await res.json()) as DdqQuestion[]
-    expect(questions).toHaveLength(74)
+    expect(questions).toHaveLength(66)
     expect(questions.every((q) => q.functionTag && q.assignee)).toBe(true)
     expect(new Set(questions.map((q) => q.section)).size).toBe(7)
   })

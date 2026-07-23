@@ -1,7 +1,9 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { FlickerSpinner, type FlickerGrids } from "flicker-dot"
+import { FlickerSpinner } from "flicker-dot"
+import { aiActionVerb, aiThinkingGrids } from "@/lib/ai-thinking"
+import { ShortenIcon, LengthenIcon } from "@/components/icons/ai-edit-icons"
 import { Card } from "@/components/vui/card"
 import { Button } from "@/components/vui/button"
 import { Badge } from "@/components/vui/badge"
@@ -38,7 +40,6 @@ import {
   Trash2Icon,
   ArrowUpDownIcon,
   FileTextIcon,
-  FileQuestionIcon,
   FilesIcon,
   BellIcon,
   XIcon,
@@ -124,89 +125,6 @@ type LibraryQuestion = {
 }
 
 const allCategories = ["General", "Compliance", "ESG", "Finance", "Legal", "Tax"]
-
-const aiActionVerb: Record<"improve" | "shorten" | "lengthen" | "ask", string> = {
-  improve: "Improving",
-  shorten: "Shortening",
-  lengthen: "Lengthening",
-  ask: "Answering",
-}
-
-// Made with Flicker · flicker.laurie.fyi
-const aiThinkingGrids: FlickerGrids = [
-  [
-    false, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false,
-    true, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false,
-    false,
-  ],
-  [
-    false, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false,
-    true, true, false, false, false, false, false, true,
-    false, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false,
-    false,
-  ],
-  [
-    false, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false,
-    true, true, true, false, false, false, false, true,
-    true, false, false, false, false, false, true, false,
-    false, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false,
-    false,
-  ],
-  [
-    false, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false,
-    true, true, true, false, false, false, false, true,
-    true, true, false, false, false, false, true, true,
-    true, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false,
-    false,
-  ],
-  [
-    false, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false,
-    false, false, true, false, false, false, false, false,
-    true, true, false, false, false, false, true, true,
-    true, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false,
-    false,
-  ],
-  [
-    false, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false,
-    false, true, false, false, false, false, false, true,
-    true, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false,
-    false,
-  ],
-  [
-    false, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false,
-    true, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false,
-    false,
-  ],
-  [
-    false, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false,
-    false, false, false, false, false, false, false, false,
-    false,
-  ],
-]
 
 const processingDocuments: { name: string; status: "processing" | "done" }[] = [
   { name: "09_Vega_Capital_Fund_X_Side_Letter__Sample_.pdf", status: "done" },
@@ -723,55 +641,13 @@ const questionTabs = [
 
 const categories = ["All", "General", "Compliance", "ESG", "Finance", "Legal", "Tax"] as const
 
-function ShortenIcon({ className }: { className?: string }) {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 10" fill="none" className={className}>
-      <path
-        d="M0.75 0C0.335786 0 0 0.335786 0 0.75C0 1.16421 0.335786 1.5 0.75 1.5H12.75C13.1642 1.5 13.5 1.16421 13.5 0.75C13.5 0.335786 13.1642 0 12.75 0H0.75Z"
-        fill="currentColor"
-      />
-      <path
-        d="M0.75 4C0.335786 4 0 4.33579 0 4.75C0 5.16421 0.335786 5.5 0.75 5.5H12.75C13.1642 5.5 13.5 5.16421 13.5 4.75C13.5 4.33579 13.1642 4 12.75 4H0.75Z"
-        fill="currentColor"
-      />
-      <path
-        d="M0 8.75C0 8.33579 0.335786 8 0.75 8H6.75C7.16421 8 7.5 8.33579 7.5 8.75C7.5 9.16421 7.16421 9.5 6.75 9.5H0.75C0.335786 9.5 0 9.16421 0 8.75Z"
-        fill="currentColor"
-      />
-    </svg>
-  )
-}
-
-function LengthenIcon({ className }: { className?: string }) {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 14" fill="none" className={className}>
-      <path
-        d="M0.75 0C0.335786 0 0 0.335786 0 0.75C0 1.16421 0.335786 1.5 0.75 1.5H12.75C13.1642 1.5 13.5 1.16421 13.5 0.75C13.5 0.335786 13.1642 0 12.75 0H0.75Z"
-        fill="currentColor"
-      />
-      <path
-        d="M0.75 4C0.335786 4 0 4.33579 0 4.75C0 5.16421 0.335786 5.5 0.75 5.5H12.75C13.1642 5.5 13.5 5.16421 13.5 4.75C13.5 4.33579 13.1642 4 12.75 4H0.75Z"
-        fill="currentColor"
-      />
-      <path
-        d="M0 8.75C0 8.33579 0.335786 8 0.75 8H6.75C7.16421 8 7.5 8.33579 7.5 8.75C7.5 9.16421 7.16421 9.5 6.75 9.5H0.75C0.335786 9.5 0 9.16421 0 8.75Z"
-        fill="currentColor"
-      />
-      <path
-        d="M0.75 12C0.335786 12 0 12.3358 0 12.75C0 13.1642 0.335786 13.5 0.75 13.5H12.75C13.1642 13.5 13.5 13.1642 13.5 12.75C13.5 12.3358 13.1642 12 12.75 12H0.75Z"
-        fill="currentColor"
-      />
-    </svg>
-  )
-}
-
 export default function LibrariesPage() {
   const [libraries, setLibraries] = useState<Library[]>(initialLibraries)
   const [libraryQuery, setLibraryQuery] = useState("")
   const [selectedLibraryId, setSelectedLibraryId] = useState("meridian-ii")
   const [questionTab, setQuestionTab] = useState<"active" | "archive">("active")
   const [categoryFilter, setCategoryFilter] = useState<(typeof categories)[number]>("All")
-  const [rightView, setRightView] = useState<"questions" | "sources">("questions")
+  const [sourcesOpen, setSourcesOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set())
@@ -794,6 +670,7 @@ export default function LibrariesPage() {
   const [editingQuestion, setEditingQuestion] = useState<string | null>(null)
   const [draftAnswer, setDraftAnswer] = useState("")
   const [draftQuestion, setDraftQuestion] = useState("")
+  const [pendingAddConfirm, setPendingAddConfirm] = useState(false)
   const [askAiOpenFor, setAskAiOpenFor] = useState<string | null>(null)
   const [askAiPrompt, setAskAiPrompt] = useState("")
   const [generatingFor, setGeneratingFor] = useState<string | null>(null)
@@ -1076,6 +953,25 @@ export default function LibrariesPage() {
     requestAnimationFrame(() => {
       questionsScrollRef.current?.scrollTo({ top: 0, behavior: "smooth" })
     })
+  }
+
+  function handleAddQuestionsClick() {
+    if (editingQuestion !== null) {
+      setPendingAddConfirm(true)
+    } else {
+      addNewQuestion()
+    }
+  }
+
+  function saveEditingQuestionAndAddNew() {
+    if (editingQuestion !== null) {
+      updateQuestionAnswer(selectedLibraryId, editingQuestion, draftAnswer)
+      updateQuestionText(selectedLibraryId, editingQuestion, draftQuestion)
+      setEditingQuestion(null)
+      showSavedToast("Changes saved")
+    }
+    setPendingAddConfirm(false)
+    addNewQuestion()
   }
 
   function jumpToQuestion(q: LibraryQuestion) {
@@ -1425,36 +1321,13 @@ export default function LibrariesPage() {
 
       <div className="relative flex flex-1 flex-col overflow-hidden">
         <div className="flex h-16 shrink-0 items-center justify-between border-b px-6">
-          <div className="flex items-center gap-2">
-            <Button
-              variant={rightView === "questions" ? "secondary" : "outline"}
-              size="sm"
-              onClick={() => setRightView("questions")}
-            >
-              <FileQuestionIcon />
-              Questions
-              <Badge variant="secondary" className="rounded-full px-1.5 text-xs">
-                {questions.length}
-              </Badge>
-            </Button>
-            <Button
-              variant={rightView === "sources" ? "secondary" : "outline"}
-              size="sm"
-              onClick={() => setRightView("sources")}
-            >
-              <FilesIcon />
-              Sources
-              <Badge variant="secondary" className="rounded-full px-1.5 text-xs">
-                {sourceDocuments.length}
-              </Badge>
-            </Button>
-          </div>
-          <div className="flex items-center gap-2">
+          <h1 className="min-w-0 truncate text-lg font-semibold">{selectedLibrary.name}</h1>
+          <div className="flex shrink-0 items-center gap-2">
             <div className="group/processing relative">
               <button
                 type="button"
                 aria-label="Ingestion in progress"
-                className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-accent"
+                className="flex items-center justify-center rounded-md p-2 transition-colors hover:bg-accent"
               >
                 <svg viewBox="0 0 24 24" fill="none" className="size-4 shrink-0">
                   <circle
@@ -1473,7 +1346,6 @@ export default function LibrariesPage() {
                     className="text-status-warning"
                   />
                 </svg>
-                <span className="text-muted-foreground">Ingestion in progress</span>
               </button>
               <div className="pointer-events-none invisible absolute top-full right-0 z-20 mt-2 w-72 rounded-lg border bg-popover p-3 opacity-0 shadow-md transition-opacity group-hover/processing:visible group-hover/processing:opacity-100">
                 <p className="text-xs font-medium text-muted-foreground">
@@ -1495,19 +1367,24 @@ export default function LibrariesPage() {
                 </div>
               </div>
             </div>
-            <Button variant="outline" size="sm">
+            <Button variant="outline" size="icon-sm" aria-label="Notifications">
               <BellIcon />
-              Notifications
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-label={sourcesOpen ? "Hide sources" : "Show sources"}
+              onClick={() => setSourcesOpen((v) => !v)}
+            >
+              <FilesIcon />
+              Sources
             </Button>
           </div>
         </div>
         <div ref={questionsScrollRef} className="min-h-0 flex-1 overflow-y-auto p-6">
         <div className="mx-auto flex max-w-[62.4rem] flex-col gap-6">
-          {rightView === "questions" ? (
-            <>
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-semibold">{selectedLibrary.name}</h1>
               {selectedLibrary.funds.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {selectedLibrary.funds.map((fund) => (
@@ -1523,7 +1400,7 @@ export default function LibrariesPage() {
                 <UploadIcon />
                 Import
               </Button>
-              <Button onClick={addNewQuestion}>
+              <Button onClick={handleAddQuestionsClick}>
                 <PlusIcon />
                 Add Questions
               </Button>
@@ -2261,100 +2138,6 @@ export default function LibrariesPage() {
                 })}
             </div>
           )}
-            </>
-          ) : (
-            <>
-              <div className="flex items-center justify-between gap-4">
-                <h1 className="text-2xl font-semibold">Sources</h1>
-                <Button variant="outline" asChild>
-                  <label className="cursor-pointer">
-                    <UploadIcon />
-                    Upload document
-                    <input
-                      type="file"
-                      className="hidden"
-                      onChange={(e) => handleUploadDocument(e.target.files?.[0])}
-                    />
-                  </label>
-                </Button>
-              </div>
-              {sourceDocuments.length === 0 ? (
-                <Card>
-                  <div className="py-12 text-center text-sm text-muted-foreground">
-                    No source documents for {selectedLibrary.name} yet.
-                  </div>
-                </Card>
-              ) : (
-                <div className="overflow-hidden rounded-card border">
-                  <div className="divide-y">
-                    {sourceDocuments.map((doc, i) => (
-                      <div key={i} className="flex items-center gap-3 px-4 py-3">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted">
-                          <FileTextIcon className="size-4 text-muted-foreground" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium">{doc.name}</p>
-                          <p className="truncate text-xs text-muted-foreground">
-                            Uploaded {doc.uploadedAt}
-                            {doc.docType && <> · {doc.docType}</>}
-                          </p>
-                        </div>
-                        <Badge
-                          variant="secondary"
-                          className="shrink-0 bg-status-positive/15 text-status-positive"
-                        >
-                          {doc.status}
-                        </Badge>
-                        <div className="flex shrink-0 items-center gap-1">
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button variant="ghost" size="icon-sm" aria-label="View history">
-                                <HistoryIcon />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>View history</TooltipContent>
-                          </Tooltip>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button variant="ghost" size="icon-sm" aria-label="Download">
-                                <DownloadIcon />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>Download</TooltipContent>
-                          </Tooltip>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                aria-label="Replace with new version"
-                              >
-                                <RefreshCwIcon />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>Replace with new version</TooltipContent>
-                          </Tooltip>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                aria-label="Delete"
-                                className="text-destructive hover:text-destructive"
-                              >
-                                <Trash2Icon />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>Delete</TooltipContent>
-                          </Tooltip>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </>
-          )}
         </div>
         </div>
 
@@ -2440,6 +2223,80 @@ export default function LibrariesPage() {
           </>
         )}
       </div>
+
+      {sourcesOpen && (
+        <aside className="flex w-96 shrink-0 flex-col border-l">
+          <div className="flex h-16 shrink-0 items-center justify-between border-b px-4">
+            <h2 className="text-sm font-medium">Sources</h2>
+            <Button variant="outline" size="sm" asChild>
+              <label className="cursor-pointer">
+                <UploadIcon />
+                Upload
+                <input
+                  type="file"
+                  className="hidden"
+                  onChange={(e) => handleUploadDocument(e.target.files?.[0])}
+                />
+              </label>
+            </Button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            {sourceDocuments.length === 0 ? (
+              <p className="py-12 text-center text-sm text-muted-foreground">
+                No source documents for {selectedLibrary.name} yet.
+              </p>
+            ) : (
+              <div className="flex flex-col divide-y">
+                {sourceDocuments.map((doc, i) => (
+                  <div key={i} className="flex items-center gap-3 py-3">
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted">
+                      <FileTextIcon className="size-4 text-muted-foreground" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{doc.name}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        Uploaded {doc.uploadedAt}
+                        {doc.docType && <> · {doc.docType}</>}
+                      </p>
+                    </div>
+                    <Badge
+                      variant="secondary"
+                      className="shrink-0 bg-status-positive/15 text-status-positive"
+                    >
+                      {doc.status}
+                    </Badge>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon-sm" aria-label="Document actions">
+                          <EllipsisIcon />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem>
+                          <HistoryIcon />
+                          View history
+                        </DropdownMenuItem>
+                        <DropdownMenuItem>
+                          <DownloadIcon />
+                          Download
+                        </DropdownMenuItem>
+                        <DropdownMenuItem>
+                          <RefreshCwIcon />
+                          Replace with new version
+                        </DropdownMenuItem>
+                        <DropdownMenuItem className="text-destructive focus:text-destructive">
+                          <Trash2Icon />
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </aside>
+      )}
 
       {historyOpenFor && (
         <aside className="flex w-80 shrink-0 flex-col border-l">
@@ -2723,6 +2580,24 @@ export default function LibrariesPage() {
             >
               Delete
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={pendingAddConfirm} onOpenChange={setPendingAddConfirm}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Save your changes first</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            You have unsaved changes to a question. Save or discard them before adding a new
+            one.
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPendingAddConfirm(false)}>
+              Keep editing
+            </Button>
+            <Button onClick={saveEditingQuestionAndAddNew}>Save and add new</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

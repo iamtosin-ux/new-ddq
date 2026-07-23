@@ -1,16 +1,12 @@
+"use client"
+
 import Link from "next/link"
-import {
-  PageWrapper,
-  PageContent,
-  PageHeader,
-  PageHeaderContent,
-  PageHeaderTitle,
-  PageHeaderActions,
-} from "@/components/vui/layout/page-layout"
+import { PageWrapper, PageContent } from "@/components/vui/layout/page-layout"
 import { Card, CardContent } from "@/components/vui/card"
 import { Button } from "@/components/vui/button"
 import { ActiveCasesTable } from "@/components/active-cases-table"
 import { AssignedToMeCard } from "@/components/assigned-to-me"
+import { usePageHeader } from "@/components/page-header-context"
 import {
   PlusIcon,
   FolderKanbanIcon,
@@ -57,19 +53,16 @@ const summaryCards: {
 ]
 
 export default function DashboardPage() {
+  usePageHeader(
+    <h1 className="truncate text-lg font-semibold">Good afternoon, Samara</h1>,
+    <Button>
+      <PlusIcon />
+      New DDQ
+    </Button>,
+  )
+
   return (
     <PageWrapper variant="full">
-      <PageHeader>
-        <PageHeaderContent>
-          <PageHeaderTitle>Good afternoon, Samara</PageHeaderTitle>
-        </PageHeaderContent>
-        <PageHeaderActions>
-          <Button>
-            <PlusIcon />
-            New DDQ
-          </Button>
-        </PageHeaderActions>
-      </PageHeader>
       <PageContent className="border-t-0! pt-0!">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {summaryCards.map((card) => {

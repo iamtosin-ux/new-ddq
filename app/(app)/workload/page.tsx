@@ -24,6 +24,9 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuCheckboxItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
 } from "@/components/vui/dropdown-menu"
 import { cn } from "@/lib/utils"
 import {
@@ -32,16 +35,13 @@ import {
   workloadTeams,
   teamMemberNames,
   type WorkloadItem,
+  type WorkloadStatus,
 } from "@/lib/workload-data"
-import { formatDate } from "@/lib/cases-data"
-import { AverageCaseTimeChart } from "@/components/case-completion-chart"
-import { CaseOutcomesChart, BufferAtCloseChart } from "@/components/case-outcome-charts"
+import { formatDate, deadlineTag } from "@/lib/cases-data"
 import { TeammateAvatar, AssigneeAvatars } from "@/components/active-cases-table"
 import {
   ChevronDownIcon,
   ArrowUpDownIcon,
-  FileQuestionIcon,
-  ChartColumnIcon,
   BellIcon,
   SearchIcon,
   XIcon,
@@ -49,13 +49,14 @@ import {
 } from "lucide-react"
 
 type Filter = { type: "all" } | { type: "team"; value: string } | { type: "person"; value: string }
-type SortKey = "question" | "lp" | "fund" | "status" | "due"
+type SortKey = "question" | "team" | "lp" | "fund" | "status" | "due"
 
-const dateRangeOptions = [
-  { value: "7d", label: "Last 7 days", weeks: 1 },
-  { value: "30d", label: "Last 30 days", weeks: 4 },
-  { value: "90d", label: "Last 90 days", weeks: 8 },
-] as const
+const allWorkloadStatuses: WorkloadStatus[] = [
+  "Unanswered",
+  "Ready for review",
+  "Revision requested",
+  "Approved",
+]
 
 function computeTeamStats(items: WorkloadItem[], team: string, today: Date) {
   const teamItems = items.filter((item) => item.team === team)
@@ -109,7 +110,7 @@ function TeamSidebarCard({
           {stats.assignees.length > 0 && <AssigneeAvatars assignees={stats.assignees} />}
         </div>
         <span>
-          {stats.signedOff}/{stats.total} signed off
+          {stats.signedOff}/{stats.total} approved
         </span>
       </div>
     </button>
@@ -182,60 +183,14 @@ function SortableHead({
   )
 }
 
-function computeDelta(label: string, current: number) {
-  let hash = 0
-  for (let i = 0; i < label.length; i++) {
-    hash = (hash << 5) - hash + label.charCodeAt(i)
-    hash |= 0
-  }
-  const pctChange = ((((hash % 60) + 60) % 60) - 20) / 100
-  const previous = Math.max(0, Math.round(current / (1 + pctChange)))
-  return current - previous
-}
-
-function StatCard({
-  value,
-  label,
-  delta,
-}: {
-  value: string
-  label: string
-  delta: number
-}) {
-  return (
-    <Card className="py-5" style={{ "--card-radius": "1rem" } as React.CSSProperties}>
-      <CardContent className="flex items-center justify-between gap-3 px-5">
-        <div className="flex items-baseline gap-2">
-          <span className="text-2xl font-semibold">{value}</span>
-          <span className="text-sm text-muted-foreground">{label}</span>
-        </div>
-        {delta !== 0 && (
-          <Badge
-            variant="secondary"
-            className={cn(
-              "shrink-0",
-              delta > 0
-                ? "bg-status-positive/15 text-status-positive"
-                : "bg-status-critical/15 text-status-critical",
-            )}
-          >
-            {delta > 0 ? "+" : ""}
-            {delta} vs 30d
-          </Badge>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
 
 export default function WorkloadPage() {
-  const [view, setView] = useState<"questions" | "analytics">("questions")
-  const [dateRange, setDateRange] = useState<string>("30d")
-  const rangeWeeks =
-    dateRangeOptions.find((option) => option.value === dateRange)?.weeks ?? 4
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set())
   const [filter, setFilter] = useState<Filter>({ type: "all" })
-  const [sortKey, setSortKey] = useState<SortKey>("due")
+  const [statusFilter, setStatusFilter] = useState<Set<WorkloadStatus>>(
+    new Set(allWorkloadStatuses),
+  )
+  const [sortKey, setSortKey] = useState<SortKey>("team")
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc")
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
@@ -258,6 +213,22 @@ export default function WorkloadPage() {
     }
   }
 
+  function toggleStatusFilter(status: WorkloadStatus, checked: boolean) {
+    setStatusFilter((prev) => {
+      const next = new Set(prev)
+      if (checked) next.add(status)
+      else next.delete(status)
+      return next
+    })
+  }
+
+  const statusFilterLabel =
+    statusFilter.size === allWorkloadStatuses.length
+      ? "All statuses"
+      : statusFilter.size === 0
+        ? "No statuses"
+        : `${statusFilter.size} statuses`
+
   const people = Object.keys(teamMemberNames)
 
   const peopleCounts = Object.fromEntries(
@@ -279,21 +250,11 @@ export default function WorkloadPage() {
   )
 
   const filteredItems = workloadItems.filter((item) => {
+    if (!statusFilter.has(item.status)) return false
     if (filter.type === "team") return item.team === filter.value
     if (filter.type === "person") return item.assignee === filter.value
     return true
   })
-
-  const totalQuestionsCount = filteredItems.length
-  const caseCount = new Set(filteredItems.map((item) => item.lp)).size
-  const unansweredCount = filteredItems.filter((item) => item.status === "Unanswered").length
-  const inProgressCount = filteredItems.filter(
-    (item) => item.status === "Revision requested",
-  ).length
-  const pendingReviewCount = filteredItems.filter(
-    (item) => item.status === "Ready for review",
-  ).length
-  const approvedCount = filteredItems.filter((item) => item.status === "Approved").length
 
   const searchedItems = searchQuery.trim()
     ? filteredItems.filter(
@@ -307,6 +268,7 @@ export default function WorkloadPage() {
   const sortedItems = [...searchedItems].sort((a, b) => {
     let result = 0
     if (sortKey === "question") result = a.question.localeCompare(b.question)
+    else if (sortKey === "team") result = a.team.localeCompare(b.team)
     else if (sortKey === "lp") result = a.lp.localeCompare(b.lp)
     else if (sortKey === "fund") result = a.fund.localeCompare(b.fund)
     else if (sortKey === "status") result = a.status.localeCompare(b.status)
@@ -318,7 +280,7 @@ export default function WorkloadPage() {
     filter.type === "team"
       ? filter.value
       : filter.type === "person"
-        ? "Assigned Workload"
+        ? teamMemberNames[filter.value]
         : "All Questions"
 
   return (
@@ -422,39 +384,20 @@ export default function WorkloadPage() {
 
       <div className="relative flex flex-1 flex-col overflow-hidden">
         <div className="flex h-16 shrink-0 items-center justify-between border-b px-6">
-          <div className="flex items-center gap-2">
-            <Button
-              variant={view === "questions" ? "secondary" : "outline"}
-              size="sm"
-              onClick={() => setView("questions")}
-            >
-              <FileQuestionIcon />
-              Questions
-              <Badge variant="secondary" className="rounded-full px-1.5 text-xs">
-                {sortedItems.length}
-              </Badge>
-            </Button>
-            <Button
-              variant={view === "analytics" ? "secondary" : "outline"}
-              size="sm"
-              onClick={() => setView("analytics")}
-            >
-              <ChartColumnIcon />
-              Analytics
-            </Button>
+          <div className="flex min-w-0 items-center gap-2">
+            <h1 className="truncate text-lg font-semibold">{filterLabel}</h1>
+            <Badge variant="secondary" className="shrink-0 rounded-full px-1.5 text-xs">
+              {sortedItems.length}
+            </Badge>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm">
+            <Button variant="outline" size="icon-sm" aria-label="Notifications">
               <BellIcon />
-              Notifications
             </Button>
           </div>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-6">
-            {view === "questions" ? (
               <div className="flex flex-col gap-6">
-                <h2 className="text-2xl font-semibold text-foreground">{filterLabel}</h2>
-
                 {searchOpen ? (
                   <div className="flex items-center gap-2">
                     <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
@@ -480,26 +423,50 @@ export default function WorkloadPage() {
                 ) : (
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <Select
-                        value={filter.type === "team" ? filter.value : "all"}
-                        onValueChange={(value) =>
-                          setFilter(
-                            value === "all" ? { type: "all" } : { type: "team", value },
-                          )
-                        }
-                      >
-                        <SelectTrigger size="sm" className="w-36">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">All</SelectItem>
-                          {workloadTeams.map((team) => (
-                            <SelectItem key={team} value={team}>
-                              {team}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      {filter.type === "team" ? (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="outline" size="sm" className="w-36 justify-between font-normal">
+                              {statusFilterLabel}
+                              <ChevronDownIcon className="size-3.5 text-muted-foreground" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="start">
+                            <DropdownMenuLabel>Status</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            {allWorkloadStatuses.map((status) => (
+                              <DropdownMenuCheckboxItem
+                                key={status}
+                                checked={statusFilter.has(status)}
+                                onCheckedChange={(checked) => toggleStatusFilter(status, checked)}
+                              >
+                                {status}
+                              </DropdownMenuCheckboxItem>
+                            ))}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      ) : (
+                        <Select
+                          value="all"
+                          onValueChange={(value) =>
+                            setFilter(
+                              value === "all" ? { type: "all" } : { type: "team", value },
+                            )
+                          }
+                        >
+                          <SelectTrigger size="sm" className="w-36">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">All</SelectItem>
+                            {workloadTeams.map((team) => (
+                              <SelectItem key={team} value={team}>
+                                {team}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
                       {filter.type !== "person" && (
                         <div className="ml-1 flex items-center -space-x-2">
                           {(filter.type === "team"
@@ -603,6 +570,15 @@ export default function WorkloadPage() {
                               sortDir={sortDir}
                               onSort={toggleSort}
                             />
+                            {filter.type === "all" && (
+                              <SortableHead
+                                label="Team"
+                                sortKeyName="team"
+                                sortKey={sortKey}
+                                sortDir={sortDir}
+                                onSort={toggleSort}
+                              />
+                            )}
                             <SortableHead
                               label="LP"
                               sortKeyName="lp"
@@ -634,91 +610,54 @@ export default function WorkloadPage() {
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                          {sortedItems.map((item: WorkloadItem) => (
-                            <TableRow key={item.id}>
-                              <TableCell className="py-4">
-                                <p className="font-medium">{item.question}</p>
-                                <p className="text-xs text-muted-foreground">{item.qNumber}</p>
-                              </TableCell>
-                              <TableCell className="py-4 text-muted-foreground">
-                                {item.lp}
-                              </TableCell>
-                              <TableCell className="py-4 text-muted-foreground">
-                                {item.fund}
-                              </TableCell>
-                              <TableCell className="py-4">
-                                <Badge
-                                  variant="secondary"
-                                  className={workloadStatusMeta[item.status].badgeClass}
-                                >
-                                  {item.status}
-                                </Badge>
-                              </TableCell>
-                              <TableCell className="py-4 text-muted-foreground">
-                                {formatDate(item.due)}
-                              </TableCell>
-                            </TableRow>
-                          ))}
+                          {sortedItems.map((item: WorkloadItem) => {
+                            const dueTag = deadlineTag(item.due, today)
+                            const isOverdue = item.status !== "Approved" && dueTag.overdue
+                            return (
+                              <TableRow key={item.id}>
+                                <TableCell className="py-4">
+                                  <p className="font-medium">{item.question}</p>
+                                  <p className="text-xs text-muted-foreground">{item.qNumber}</p>
+                                </TableCell>
+                                {filter.type === "all" && (
+                                  <TableCell className="py-4 text-muted-foreground">
+                                    {item.team}
+                                  </TableCell>
+                                )}
+                                <TableCell className="py-4 text-muted-foreground">
+                                  {item.lp}
+                                </TableCell>
+                                <TableCell className="py-4 text-muted-foreground">
+                                  {item.fund}
+                                </TableCell>
+                                <TableCell className="py-4">
+                                  <Badge
+                                    variant="secondary"
+                                    className={workloadStatusMeta[item.status].badgeClass}
+                                  >
+                                    {item.status}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell className="py-4">
+                                  <p className="text-muted-foreground">{formatDate(item.due)}</p>
+                                  {isOverdue && (
+                                    <Badge
+                                      variant="secondary"
+                                      className="mt-1 bg-status-critical/15 text-status-critical"
+                                    >
+                                      {dueTag.label}
+                                    </Badge>
+                                  )}
+                                </TableCell>
+                              </TableRow>
+                            )
+                          })}
                         </TableBody>
                       </Table>
                     </CardContent>
                   </Card>
                 )}
               </div>
-            ) : (
-              <div className="mx-auto flex max-w-[62.4rem] flex-col gap-6">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-lg font-semibold">Analytics</h3>
-                  <Select value={dateRange} onValueChange={setDateRange}>
-                    <SelectTrigger size="sm" className="w-40">
-                      <SelectValue placeholder="Date range" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {dateRangeOptions.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                  <StatCard
-                    value={String(totalQuestionsCount)}
-                    label="Total questions"
-                    delta={computeDelta("Total questions", totalQuestionsCount)}
-                  />
-                  <StatCard
-                    value={String(caseCount)}
-                    label="Cases"
-                    delta={computeDelta("Cases", caseCount)}
-                  />
-                  <StatCard
-                    value={String(unansweredCount)}
-                    label="Unanswered"
-                    delta={computeDelta("Unanswered", unansweredCount)}
-                  />
-                  <StatCard
-                    value={String(inProgressCount)}
-                    label="In progress"
-                    delta={computeDelta("In progress", inProgressCount)}
-                  />
-                  <StatCard
-                    value={String(pendingReviewCount)}
-                    label="Pending review"
-                    delta={computeDelta("Pending review", pendingReviewCount)}
-                  />
-                  <StatCard
-                    value={String(approvedCount)}
-                    label="Approved"
-                    delta={computeDelta("Approved", approvedCount)}
-                  />
-                </div>
-                <AverageCaseTimeChart weeks={rangeWeeks} />
-                <CaseOutcomesChart weeks={rangeWeeks} />
-                <BufferAtCloseChart />
-              </div>
-            )}
         </div>
       </div>
     </div>

@@ -36,8 +36,9 @@ export function PageWrapper({
 			data-slot="page-wrapper"
 			data-variant={variant}
 			className={cn(
-				PageWrapperVariants({ variant, className }),
+				PageWrapperVariants({ variant }),
 				"py-12 space-y-12 group/page-wrapper relative",
+				className,
 			)}
 			{...props}
 		/>

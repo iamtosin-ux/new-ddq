@@ -36,6 +36,8 @@ import {
 } from "@/components/vui/dropdown-menu"
 import { navItems } from "@/lib/nav-config"
 import { GlobalSearchDialog } from "@/components/global-search-dialog"
+import { PageHeaderProvider, usePageHeaderValue } from "@/components/page-header-context"
+import { cn } from "@/lib/utils"
 
 function GpAppSidebar({
   onSearchClick,
@@ -163,10 +165,12 @@ function isFocusedRoute(pathname: string) {
   )
 }
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const hideHeader = pagesWithSecondaryPanel.includes(pathname)
+  const focused = isFocusedRoute(pathname)
   const [searchOpen, setSearchOpen] = useState(false)
+  const header = usePageHeaderValue()
 
   const [sidebarOpen, setSidebarOpen] = useState(() => !isFocusedRoute(pathname))
   const [prevPathname, setPrevPathname] = useState(pathname)
@@ -178,19 +182,28 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
       <GpAppSidebar onSearchClick={() => setSearchOpen(true)} />
-      <SidebarInset>
+      <SidebarInset className={cn(focused && "min-h-0")}>
         {!hideHeader && (
-          <header className="sticky top-0 z-10 flex h-16 items-center gap-2 border-b bg-background px-4">
+          <header className="sticky top-0 z-10 flex h-16 items-center gap-3 border-b bg-background px-8">
             <SidebarTrigger className="md:hidden" />
-            <Button variant="outline" size="sm" className="ml-auto">
+            <div className="min-w-0 flex-1">{header.title}</div>
+            <Button variant="outline" size="icon-sm" aria-label="Notifications">
               <BellIcon />
-              Notifications
             </Button>
+            {header.actions}
           </header>
         )}
-        <main className="flex-1">{children}</main>
+        <main className={cn("flex-1", focused && "min-h-0 overflow-hidden")}>{children}</main>
       </SidebarInset>
       <GlobalSearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
     </SidebarProvider>
+  )
+}
+
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <PageHeaderProvider>
+      <AppShell>{children}</AppShell>
+    </PageHeaderProvider>
   )
 }

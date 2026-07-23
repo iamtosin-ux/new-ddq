@@ -307,7 +307,7 @@ export function ActiveCasesTable() {
           }
         />
       </CardHeader>
-      <CardContent className="px-4">
+      <CardContent className="max-h-96 overflow-y-auto px-4">
         <CaseTable visibleColumns={visibleColumns} />
       </CardContent>
     </Card>

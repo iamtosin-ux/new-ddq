@@ -27,6 +27,11 @@ export type DdqCaseDetail = {
   ingestPhase: IngestPhase
 }
 
+export type QuestionTable = {
+  columns: [string, string]
+  rows: string[][]
+}
+
 export type DdqQuestion = {
   id: string
   number: string
@@ -38,6 +43,7 @@ export type DdqQuestion = {
   reviewed: boolean
   answerText: string
   answerStatus: AnswerStatus
+  table: QuestionTable | null
 }
 
 export type DdqQuestionPatch = Partial<

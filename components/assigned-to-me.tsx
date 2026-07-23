@@ -265,7 +265,7 @@ export function AssignedToMeCard() {
           ))}
         </div>
       </CardHeader>
-      <CardContent className="px-6">
+      <CardContent className="max-h-96 overflow-y-auto px-6">
         {activeTab === "todo" ? (
           <div className="flex flex-col gap-4">
             {todoGroups.map((group) => {

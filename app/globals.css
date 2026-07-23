@@ -158,6 +158,9 @@
   --shadow-textarea: var(--textarea-shadow, var(--input-shadow, var(--shadow-xs)));
   --color-chart-tooltip: var(--chart-tooltip, var(--background));
   --color-chart-tooltip-border: var(--chart-tooltip-border, oklch(var(--border) / 50%));
+  --color-resizable-handle: var(--resizable-handle, var(--border));
+  --color-resizable-handle-ring: var(--resizable-handle-ring, var(--ring));
+  --color-resizable-handle-border: var(--resizable-handle-border, var(--border));
 }
 
 @layer base {

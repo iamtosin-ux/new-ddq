@@ -6,6 +6,7 @@ import type {
   DdqQuestion,
   DdqQuestionPatch,
   IngestPhase,
+  QuestionTable,
 } from "@/lib/ddq"
 import { cases as caseSeeds } from "@/lib/cases-data"
 import { functionTagAssignee, questionTemplate } from "../data/ddq-questions"
@@ -37,6 +38,7 @@ type StoredQuestion = {
   reviewed: boolean
   answerText: string
   answerStatus: AnswerStatus
+  table: QuestionTable | null
   // undefined = untouched by the user; null = explicitly cleared
   manualFunctionTag?: string | null
   manualAssignee?: string | null
@@ -70,6 +72,7 @@ function templateQuestions(): StoredQuestion[] {
     reviewed: false,
     answerText: "",
     answerStatus: "unanswered",
+    table: q.table ?? null,
     suggestedFunctionTag: q.functionTag,
     suggestedAssignee: functionTagAssignee[q.functionTag] ?? null,
     suggestFundTag: i % 3 === 0,
@@ -141,7 +144,7 @@ for (const seed of caseSeeds) {
       fund: seed.fund,
       lp: seed.lp,
       owner: "George",
-      status: "in-progress",
+      status: seed.draft ? "draft" : "in-progress",
       receivedDate: seed.createdAt,
       deadline: seed.deadline,
       createdAtMs: Date.now() - 60_000,
@@ -186,6 +189,7 @@ function toQuestion(c: StoredCase, q: StoredQuestion, index: number): DdqQuestio
     reviewed: q.reviewed,
     answerText: q.answerText,
     answerStatus: q.answerStatus,
+    table: q.table,
     functionTag:
       q.manualFunctionTag !== undefined
         ? q.manualFunctionTag
@@ -268,6 +272,7 @@ export const ddqCasesHandlers = [
       reviewed: false,
       answerText: "",
       answerStatus: "unanswered",
+      table: null,
       manualFunctionTag: null,
       manualAssignee: null,
       manualFundTags: [],

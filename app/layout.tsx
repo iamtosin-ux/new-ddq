@@ -23,8 +23,8 @@ export default function RootLayout({
 	children: React.ReactNode
 }) {
 	return (
-		<html lang="en" className="overscroll-none" suppressHydrationWarning>
-			<body className={`${inter.variable} ${geistMono.variable} antialiased`}>
+		<html lang="en" className="overscroll-none overflow-x-hidden" suppressHydrationWarning>
+			<body className={`${inter.variable} ${geistMono.variable} antialiased overflow-x-hidden`}>
 				<ThemeProvider attribute="class" defaultTheme="system" enableSystem>
 					<Toaster position="bottom-center" />
 					<Providers>{children}</Providers>

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { CheckIcon, SearchIcon } from "lucide-react"
+import { CheckIcon, PlusIcon, SearchIcon } from "lucide-react"
 import {
 	Popover,
 	PopoverContent,
@@ -65,14 +65,12 @@ export function ChipsComboboxCell({
 	value,
 	options,
 	onChange,
-	placeholder = "Add labels",
 	searchPlaceholder = "Search labels",
 	maxSelected,
 }: {
 	value: string[]
 	options: readonly string[]
 	onChange: (next: string[]) => void
-	placeholder?: string
 	searchPlaceholder?: string
 	/** 1 = single-select: picking a label replaces the current one. */
 	maxSelected?: number
@@ -121,10 +119,8 @@ export function ChipsComboboxCell({
 								+{overflow}
 							</span>
 						)}
-						{value.length === 0 && (
-							<span className="text-xs px-1 text-muted-foreground">
-								{placeholder}
-							</span>
+						{(maxSelected !== 1 || value.length === 0) && (
+							<PlusIcon className="size-3 shrink-0 text-muted-foreground" />
 						)}
 					</button>
 				</PopoverTrigger>

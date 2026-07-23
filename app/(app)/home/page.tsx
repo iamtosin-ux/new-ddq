@@ -2,16 +2,9 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import {
-	PageWrapper,
-	PageContent,
-	PageHeader,
-	PageHeaderContent,
-	PageHeaderTitle,
-	PageHeaderActions,
-} from "@/components/vui/layout/page-layout"
+import { PageWrapper, PageContent } from "@/components/vui/layout/page-layout"
+import { usePageHeader } from "@/components/page-header-context"
 import { Card, CardHeader, CardContent } from "@/components/vui/card"
-import { Button } from "@/components/vui/button"
 import { ActiveCasesToolbarAndTable } from "@/components/active-cases-table"
 import {
 	todoGroups,
@@ -22,7 +15,6 @@ import {
 import { cases } from "@/lib/cases-data"
 import { cn } from "@/lib/utils"
 import {
-	PlusIcon,
 	ChevronDownIcon,
 	ListTodoIcon,
 	FolderKanbanIcon,
@@ -76,16 +68,13 @@ export default function HomePage() {
 	)
 	const [today] = useState(() => new Date())
 
+	usePageHeader(
+		<h1 className="truncate text-lg font-semibold">Good morning, Samara</h1>,
+		<NewDdqDialog />,
+	)
+
 	return (
 		<PageWrapper variant="focused" className="max-w-[66.56rem]!">
-			<PageHeader>
-				<PageHeaderContent>
-					<PageHeaderTitle>Good morning, Samara</PageHeaderTitle>
-				</PageHeaderContent>
-				{/* <PageHeaderActions>
-					<NewDdqDialog />
-				</PageHeaderActions> */}
-			</PageHeader>
 			<PageContent>
 		
 

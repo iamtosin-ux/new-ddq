@@ -1,4 +1,4 @@
-export type CaseStatus = "not-started" | "in-progress" | "overdue" | "complete"
+export type CaseStatus = "draft" | "in-progress" | "complete" | "overdue"
 
 export type DdqCase = {
   id: string
@@ -11,6 +11,7 @@ export type DdqCase = {
   deadline: string
   answered: number
   total: number
+  draft?: boolean
 }
 
 export const cases: DdqCase[] = [
@@ -49,6 +50,7 @@ export const cases: DdqCase[] = [
     deadline: "2026-09-29",
     answered: 0,
     total: 9,
+    draft: true,
   },
   {
     id: "cdpq",
@@ -85,29 +87,30 @@ export const cases: DdqCase[] = [
     deadline: "2026-10-15",
     answered: 2,
     total: 11,
+    draft: true,
   },
 ]
 
 export const statusMeta: Record<CaseStatus, { label: string; badgeClass: string }> = {
-  "not-started": {
-    label: "Not started",
+  draft: {
+    label: "Draft",
     badgeClass: "bg-status-neutral text-status-neutral-foreground",
   },
   "in-progress": {
     label: "In progress",
     badgeClass: "bg-status-info/15 text-status-info",
   },
+  complete: {
+    label: "Completed",
+    badgeClass: "bg-status-positive/15 text-status-positive",
+  },
   overdue: {
     label: "Overdue",
     badgeClass: "bg-status-critical/15 text-status-critical",
   },
-  complete: {
-    label: "Complete",
-    badgeClass: "bg-status-positive/15 text-status-positive",
-  },
 }
 
-export const allStatuses: CaseStatus[] = ["not-started", "in-progress", "overdue", "complete"]
+export const allStatuses: CaseStatus[] = ["draft", "in-progress", "complete", "overdue"]
 
 export function daysBetween(a: Date, b: Date) {
   const strip = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
@@ -115,9 +118,9 @@ export function daysBetween(a: Date, b: Date) {
 }
 
 export function getStatus(c: DdqCase, today: Date): CaseStatus {
+  if (c.draft) return "draft"
   if (c.answered >= c.total) return "complete"
   if (daysBetween(new Date(c.deadline), today) < 0) return "overdue"
-  if (c.answered === 0) return "not-started"
   return "in-progress"
 }
 
