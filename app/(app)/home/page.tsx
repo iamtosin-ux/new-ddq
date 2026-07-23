@@ -60,8 +60,8 @@ const overviewCards: {
 ]
 
 const tabs = [
-	{ key: "questions", label: "Active Questions" },
-	{ key: "cases", label: "Active Cases" },
+	{ key: "questions", label: "Active questions" },
+	{ key: "cases", label: "Active cases" },
 ] as const
 
 export default function HomePage() {
@@ -82,43 +82,14 @@ export default function HomePage() {
 				<PageHeaderContent>
 					<PageHeaderTitle>Good morning, Samara</PageHeaderTitle>
 				</PageHeaderContent>
-				<PageHeaderActions>
+				{/* <PageHeaderActions>
 					<NewDdqDialog />
-				</PageHeaderActions>
+				</PageHeaderActions> */}
 			</PageHeader>
 			<PageContent>
-				<div className="grid grid-cols-2 gap-4">
-					{overviewCards.map((card) => {
-						const body = (
-							<CardContent className="flex items-center justify-between gap-4 px-5 py-5">
-								<div className="flex items-center gap-3">
-									<div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
-										<card.icon className="size-4 text-muted-foreground" />
-									</div>
-									<p className="text-sm font-medium">{card.title}</p>
-								</div>
-								<span className="text-2xl font-semibold">{card.value}</span>
-							</CardContent>
-						)
-						return (
-							<Card
-								key={card.title}
-								className="py-0"
-								style={{ "--card-radius": "1rem" } as React.CSSProperties}
-							>
-								{card.href ? (
-									<Link href={card.href} className="block">
-										{body}
-									</Link>
-								) : (
-									body
-								)}
-							</Card>
-						)
-					})}
-				</div>
+		
 
-				<div className="flex items-center justify-between">
+				{/* <div className="flex items-center justify-between">
 					<h2 className="text-base font-medium">Assigned to me</h2>
 					<Link
 						href="/workload"
@@ -126,9 +97,9 @@ export default function HomePage() {
 					>
 						View all
 					</Link>
-				</div>
-				<Card className="gap-0 py-0">
-					<CardHeader className="py-5">
+				</div> */}
+				<Card className="gap-0 py-0 border-0 px-0">
+					<CardHeader className="py-5 px-0">
 						<div
 							role="tablist"
 							className="flex w-full items-center gap-4 border-b"
@@ -153,7 +124,7 @@ export default function HomePage() {
 						</div>
 					</CardHeader>
 					<CardContent
-						className={cn("pb-5", activeTab === "cases" ? "px-4" : "px-6")}
+						className={cn("pb-5", activeTab === "cases" ? "px-0" : "px-2")}
 					>
 						{activeTab === "questions" && (
 							<div className="flex flex-col gap-4">
@@ -204,6 +175,37 @@ export default function HomePage() {
 						{activeTab === "cases" && <ActiveCasesToolbarAndTable />}
 					</CardContent>
 				</Card>
+
+						<div className="grid grid-cols-2 gap-4">
+					{overviewCards.map((card) => {
+						const body = (
+							<CardContent className="flex items-center justify-between gap-4 px-5 py-5">
+								<div className="flex items-center gap-3">
+									<div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+										<card.icon className="size-4 text-muted-foreground" />
+									</div>
+									<p className="text-sm font-medium">{card.title}</p>
+								</div>
+								<span className="text-2xl font-semibold">{card.value}</span>
+							</CardContent>
+						)
+						return (
+							<Card
+								key={card.title}
+								className="py-0"
+								style={{ "--card-radius": "1rem" } as React.CSSProperties}
+							>
+								{card.href ? (
+									<Link href={card.href} className="block">
+										{body}
+									</Link>
+								) : (
+									body
+								)}
+							</Card>
+						)
+					})}
+				</div>
 			</PageContent>
 		</PageWrapper>
 	)

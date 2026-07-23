@@ -186,8 +186,8 @@ const sortedCaseDeadlines = [...caseDeadlines].sort(
 
 function CaseTable() {
 	return (
-		<Table>
-			<TableHeader>
+		<Table className=" mt-0">
+			<TableHeader className="sr-only">
 				<TableRow>
 					<TableHead>Case</TableHead>
 					{caseColumns.map((column) => (
@@ -221,7 +221,7 @@ export function ActiveCasesTable() {
 			<CardHeader className="py-5">
 				<CardTitle>Active cases</CardTitle>
 			</CardHeader>
-			<CardContent className="px-4">
+			<CardContent className="px-0!">
 				<CaseTable />
 			</CardContent>
 		</Card>
