@@ -1,6 +1,8 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
 import {
   PageWrapper,
   PageContent,
@@ -67,8 +69,9 @@ function CaseCard({ item, today }: { item: DdqCase & { status: CaseStatus }; tod
         ? "Due today"
         : `${diff} ${diff === 1 ? "day" : "days"} left`
   return (
-    <Card className="py-5">
-      <CardContent className="flex flex-col gap-3">
+    <Link href={`/cases/${item.id}`} className="block">
+      <Card className="py-5 transition-colors hover:bg-muted/50">
+        <CardContent className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="truncate font-medium">{item.lp}</p>
@@ -107,8 +110,9 @@ function CaseCard({ item, today }: { item: DdqCase & { status: CaseStatus }; tod
             {item.answered}/{item.total} done
           </span>
         </div>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+    </Link>
   )
 }
 
@@ -155,6 +159,7 @@ function MultiSelectFilter<T extends string>({
 }
 
 export default function CasesPage() {
+  const router = useRouter()
   const [view, setView] = useState<"grid" | "list">("list")
   const [fundFilter, setFundFilter] = useState("all")
   const [selectedStatuses, setSelectedStatuses] = useState<Record<CaseStatus, boolean>>({
@@ -306,7 +311,11 @@ export default function CasesPage() {
                     const status = statusMeta[item.status]
                     const pct = (item.answered / item.total) * 100
                     return (
-                      <TableRow key={item.id}>
+                      <TableRow
+                        key={item.id}
+                        className="cursor-pointer"
+                        onClick={() => router.push(`/cases/${item.id}`)}
+                      >
                         <TableCell className="py-4">
                           <p className="font-medium">{item.lp}</p>
                           <p className="text-xs text-muted-foreground">

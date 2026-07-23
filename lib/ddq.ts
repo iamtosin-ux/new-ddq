@@ -2,13 +2,25 @@ export const ingestPhases = ["extracting", "tagging", "matching", "assigning"] a
 
 export type IngestPhase = (typeof ingestPhases)[number] | "ready"
 
+/** draft = questions under review; in-progress = confirmed, being answered. */
+export type DdqCaseStatus = "draft" | "in-progress"
+
+export const answerStatuses = [
+  "unanswered",
+  "in-progress",
+  "ready-for-review",
+  "approved",
+] as const
+
+export type AnswerStatus = (typeof answerStatuses)[number]
+
 export type DdqCaseDetail = {
   id: string
   title: string
   fund: string
   lp: string
   owner: string
-  status: "draft"
+  status: DdqCaseStatus
   receivedDate: string
   deadline: string
   createdAt: string
@@ -24,10 +36,23 @@ export type DdqQuestion = {
   fundTags: string[]
   assignee: string | null
   reviewed: boolean
+  answerText: string
+  answerStatus: AnswerStatus
 }
 
 export type DdqQuestionPatch = Partial<
-  Pick<DdqQuestion, "number" | "section" | "text" | "functionTag" | "fundTags" | "assignee" | "reviewed">
+  Pick<
+    DdqQuestion,
+    | "number"
+    | "section"
+    | "text"
+    | "functionTag"
+    | "fundTags"
+    | "assignee"
+    | "reviewed"
+    | "answerText"
+    | "answerStatus"
+  >
 >
 
 export const functionTags = [
@@ -63,6 +88,10 @@ export function createDdqCase(form: FormData) {
 
 export function getDdqCase(caseId: string) {
   return request<DdqCaseDetail>(`/cases/${caseId}`)
+}
+
+export function confirmDdqCase(caseId: string) {
+  return request<DdqCaseDetail>(`/cases/${caseId}/confirm`, { method: "POST" })
 }
 
 export function listDdqQuestions(caseId: string) {

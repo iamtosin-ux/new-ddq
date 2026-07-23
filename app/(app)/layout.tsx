@@ -160,15 +160,20 @@ function GpAppSidebar(props: React.ComponentProps<typeof Sidebar>) {
   )
 }
 
+// Focused work surfaces where the sidebar collapses on entry.
+function isFocusedRoute(pathname: string) {
+  return pathname === "/libraries" || /^\/cases\/[^/]+$/.test(pathname)
+}
+
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const hideHeader = pathname === "/libraries" || pathname === "/search"
 
-  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [sidebarOpen, setSidebarOpen] = useState(() => !isFocusedRoute(pathname))
   const [prevPathname, setPrevPathname] = useState(pathname)
   if (pathname !== prevPathname) {
     setPrevPathname(pathname)
-    setSidebarOpen(pathname !== "/libraries")
+    setSidebarOpen(!isFocusedRoute(pathname))
   }
 
   return (

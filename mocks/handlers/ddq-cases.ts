@@ -1,5 +1,13 @@
 import { http, HttpResponse, delay } from "msw"
-import type { DdqCaseDetail, DdqQuestion, DdqQuestionPatch, IngestPhase } from "@/lib/ddq"
+import type {
+  AnswerStatus,
+  DdqCaseDetail,
+  DdqCaseStatus,
+  DdqQuestion,
+  DdqQuestionPatch,
+  IngestPhase,
+} from "@/lib/ddq"
+import { cases as caseSeeds } from "@/lib/cases-data"
 import { functionTagAssignee, questionTemplate } from "../data/ddq-questions"
 
 /**
@@ -27,6 +35,8 @@ type StoredQuestion = {
   section: string
   text: string
   reviewed: boolean
+  answerText: string
+  answerStatus: AnswerStatus
   // undefined = untouched by the user; null = explicitly cleared
   manualFunctionTag?: string | null
   manualAssignee?: string | null
@@ -42,6 +52,7 @@ type StoredCase = {
   fund: string
   lp: string
   owner: string
+  status: DdqCaseStatus
   receivedDate: string
   deadline: string
   createdAtMs: number
@@ -57,27 +68,87 @@ function templateQuestions(): StoredQuestion[] {
     section: q.section,
     text: q.text,
     reviewed: false,
+    answerText: "",
+    answerStatus: "unanswered",
     suggestedFunctionTag: q.functionTag,
     suggestedAssignee: functionTagAssignee[q.functionTag] ?? null,
     suggestFundTag: i % 3 === 0,
   }))
 }
 
-function seedCase(input: Omit<StoredCase, "questions">) {
-  cases.set(input.id, { ...input, questions: templateQuestions() })
+const CANNED_ANSWER =
+  "Yes. This is governed by our firm-wide policy framework, which is reviewed " +
+  "annually by the compliance function and approved by the board. Supporting " +
+  "documentation, including the relevant policy extract and most recent review " +
+  "date, is available on request."
+
+function seedCase(input: Omit<StoredCase, "questions">, questions?: StoredQuestion[]) {
+  cases.set(input.id, { ...input, questions: questions ?? templateQuestions() })
 }
 
-// A finished case so the detail page has something to show after a reload.
+/**
+ * Evenly sample `total` questions from the template (so several sections are
+ * represented). The first `answered` are approved with a canned answer; the
+ * next two get in-flight answer states so seeded cases have some texture.
+ */
+function sampledQuestions(total: number, answered: number): StoredQuestion[] {
+  const all = templateQuestions()
+  const count = Math.min(total, all.length)
+  const indices = new Set<number>()
+  for (let i = 0; i < count; i++) {
+    let idx = Math.round((i * (all.length - 1)) / Math.max(1, count - 1))
+    while (indices.has(idx)) idx++
+    indices.add(idx)
+  }
+  return [...indices]
+    .sort((a, b) => a - b)
+    .map((idx, i) => {
+      const q = { ...all[idx], reviewed: i < answered }
+      if (i < answered) {
+        q.answerStatus = "approved"
+        q.answerText = CANNED_ANSWER
+      } else if (i === answered && answered < count) {
+        q.answerStatus = "ready-for-review"
+        q.answerText = CANNED_ANSWER
+      } else if (i === answered + 1 && answered + 1 < count) {
+        q.answerStatus = "in-progress"
+        q.answerText = "Draft response pending confirmation from the compliance team —"
+      }
+      return q
+    })
+}
+
+// A finished draft case so the review flow has a stable demo after reload.
 seedCase({
   id: "calpers-q2",
   title: "Calpers annual DDQ",
   fund: "Apollo Alternatives Fund III",
   lp: "Calpers Pension Trust",
   owner: "George",
+  status: "draft",
   receivedDate: "2026-07-14",
   deadline: "2026-08-05",
   createdAtMs: Date.now() - 60_000,
 })
+
+// Every case on the Cases list resolves here too. They're active cases, so
+// they arrive confirmed (in-progress) with answer progress matching the list.
+for (const seed of caseSeeds) {
+  seedCase(
+    {
+      id: seed.id,
+      title: seed.description,
+      fund: seed.fund,
+      lp: seed.lp,
+      owner: "George",
+      status: "in-progress",
+      receivedDate: seed.createdAt,
+      deadline: seed.deadline,
+      createdAtMs: Date.now() - 60_000,
+    },
+    sampledQuestions(seed.total, seed.answered),
+  )
+}
 
 function phaseFor(elapsed: number): IngestPhase {
   if (elapsed < EXTRACT_DONE) return "extracting"
@@ -94,7 +165,7 @@ function toCaseDetail(c: StoredCase): DdqCaseDetail {
     fund: c.fund,
     lp: c.lp,
     owner: c.owner,
-    status: "draft",
+    status: c.status,
     receivedDate: c.receivedDate,
     deadline: c.deadline,
     createdAt: new Date(c.createdAtMs).toISOString(),
@@ -113,6 +184,8 @@ function toQuestion(c: StoredCase, q: StoredQuestion, index: number): DdqQuestio
     section: q.section,
     text: q.text,
     reviewed: q.reviewed,
+    answerText: q.answerText,
+    answerStatus: q.answerStatus,
     functionTag:
       q.manualFunctionTag !== undefined
         ? q.manualFunctionTag
@@ -146,6 +219,7 @@ export const ddqCasesHandlers = [
       fund: String(form.get("fund") ?? ""),
       lp: String(form.get("lp") ?? ""),
       owner: "George",
+      status: "draft",
       receivedDate: String(form.get("receivedDate") ?? ""),
       deadline: String(form.get("deadline") ?? ""),
       createdAtMs: Date.now(),
@@ -157,6 +231,20 @@ export const ddqCasesHandlers = [
   http.get("/api/ddq/cases/:caseId", ({ params }) => {
     const c = cases.get(String(params.caseId))
     if (!c) return notFound()
+    return HttpResponse.json(toCaseDetail(c))
+  }),
+
+  // "Create DDQ": confirm the draft; the case moves into answering.
+  http.post("/api/ddq/cases/:caseId/confirm", ({ params }) => {
+    const c = cases.get(String(params.caseId))
+    if (!c) return notFound()
+    if (phaseFor(Date.now() - c.createdAtMs) !== "ready") {
+      return HttpResponse.json(
+        { message: "Ingest still running" },
+        { status: 409 },
+      )
+    }
+    c.status = "in-progress"
     return HttpResponse.json(toCaseDetail(c))
   }),
 
@@ -178,6 +266,8 @@ export const ddqCasesHandlers = [
       section: body.section,
       text: body.text,
       reviewed: false,
+      answerText: "",
+      answerStatus: "unanswered",
       manualFunctionTag: null,
       manualAssignee: null,
       manualFundTags: [],
@@ -200,6 +290,8 @@ export const ddqCasesHandlers = [
     if (patch.section !== undefined) q.section = patch.section
     if (patch.text !== undefined) q.text = patch.text
     if (patch.reviewed !== undefined) q.reviewed = patch.reviewed
+    if (patch.answerText !== undefined) q.answerText = patch.answerText
+    if (patch.answerStatus !== undefined) q.answerStatus = patch.answerStatus
     if (patch.functionTag !== undefined) q.manualFunctionTag = patch.functionTag
     if (patch.assignee !== undefined) q.manualAssignee = patch.assignee
     if (patch.fundTags !== undefined) q.manualFundTags = patch.fundTags

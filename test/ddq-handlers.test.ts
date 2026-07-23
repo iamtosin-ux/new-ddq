@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { DdqCaseDetail, DdqQuestion } from "@/lib/ddq"
+import { cases as listCases } from "@/lib/cases-data"
 
 // Exercises the MSW DDQ handlers through real fetch calls (the node server
 // is booted in test/setup.ts). Uses the seeded case, which was created 60s
@@ -52,6 +53,51 @@ describe("ddq case handlers", () => {
     })
     expect(deleted.status).toBe(200)
     expect((await list()).map((q) => q.id)).not.toContain(newQuestion.id)
+  })
+
+  it("seeds every Cases-list case with matching progress", async () => {
+    for (const seed of listCases) {
+      const res = await fetch(`${BASE}/cases/${seed.id}`)
+      expect(res.status, `case ${seed.id}`).toBe(200)
+      const questions = (await (
+        await fetch(`${BASE}/cases/${seed.id}/questions`)
+      ).json()) as DdqQuestion[]
+      expect(questions, `case ${seed.id}`).toHaveLength(seed.total)
+      expect(questions.filter((q) => q.reviewed), `case ${seed.id}`).toHaveLength(seed.answered)
+    }
+  })
+
+  it("confirms a ready draft into answering, and saves answers", async () => {
+    const confirmed = await fetch(`${BASE}/cases/${CASE}/confirm`, { method: "POST" })
+    expect(confirmed.status).toBe(200)
+    const detail = (await confirmed.json()) as DdqCaseDetail
+    expect(detail.status).toBe("in-progress")
+
+    const [first] = (await (
+      await fetch(`${BASE}/cases/${CASE}/questions`)
+    ).json()) as DdqQuestion[]
+    const patched = await fetch(`${BASE}/cases/${CASE}/questions/${first.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ answerText: "Our fund is a Luxembourg RAIF.", answerStatus: "ready-for-review" }),
+    })
+    const updated = (await patched.json()) as DdqQuestion
+    expect(updated.answerText).toBe("Our fund is a Luxembourg RAIF.")
+    expect(updated.answerStatus).toBe("ready-for-review")
+  })
+
+  it("rejects confirming a case whose ingest is still running", async () => {
+    const form = new FormData()
+    form.set("title", "too-early")
+    form.set("fund", "Celestial Fund IX")
+    form.set("lp", "PGGM")
+    form.set("file", new File(["x"], "too-early.pdf"))
+    const { id } = (await (
+      await fetch(`${BASE}/cases`, { method: "POST", body: form })
+    ).json()) as { id: string }
+
+    const confirmed = await fetch(`${BASE}/cases/${id}/confirm`, { method: "POST" })
+    expect(confirmed.status).toBe(409)
   })
 
   it("creates a case from form data and starts in the extracting phase", async () => {
