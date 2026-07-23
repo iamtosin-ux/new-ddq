@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { FlickerSpinner, type FlickerGrids } from "flicker-dot"
 import { Card } from "@/components/vui/card"
 import { Button } from "@/components/vui/button"
 import { Badge } from "@/components/vui/badge"
@@ -27,9 +28,11 @@ import {
   SearchIcon,
   PlusIcon,
   UploadIcon,
+  ChevronLeftIcon,
   ChevronRightIcon,
   ChevronDownIcon,
   PencilIcon,
+  EllipsisIcon,
   HistoryIcon,
   ArchiveIcon,
   Trash2Icon,
@@ -44,9 +47,12 @@ import {
   RefreshCwIcon,
   BoldIcon,
   ItalicIcon,
+  HeadingIcon,
   ListIcon,
   ListOrderedIcon,
+  TableIcon,
   LinkIcon,
+  ImagePlusIcon,
   MessageSquareIcon,
   ArrowUpIcon,
   CornerUpLeftIcon,
@@ -57,15 +63,16 @@ import {
 type Library = {
   id: string
   name: string
-  group: "General" | "Fund-specific"
+  group: "Global" | "Fund-specific"
   funds: string[]
+  archived?: boolean
 }
 
 const initialLibraries: Library[] = [
   {
     id: "general",
-    name: "General",
-    group: "General",
+    name: "Central library",
+    group: "Global",
     funds: [],
   },
   {
@@ -88,7 +95,7 @@ const initialLibraries: Library[] = [
   },
 ]
 
-const libraryGroups = ["General", "Fund-specific"] as const
+const libraryGroups = ["Global", "Fund-specific"] as const
 
 const availableFundNames = [
   "Apollo Alternatives Fund III",
@@ -117,6 +124,89 @@ type LibraryQuestion = {
 }
 
 const allCategories = ["General", "Compliance", "ESG", "Finance", "Legal", "Tax"]
+
+const aiActionVerb: Record<"improve" | "shorten" | "lengthen" | "ask", string> = {
+  improve: "Improving",
+  shorten: "Shortening",
+  lengthen: "Lengthening",
+  ask: "Answering",
+}
+
+// Made with Flicker · flicker.laurie.fyi
+const aiThinkingGrids: FlickerGrids = [
+  [
+    false, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    true, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    false,
+  ],
+  [
+    false, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    true, true, false, false, false, false, false, true,
+    false, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    false,
+  ],
+  [
+    false, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    true, true, true, false, false, false, false, true,
+    true, false, false, false, false, false, true, false,
+    false, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    false,
+  ],
+  [
+    false, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    true, true, true, false, false, false, false, true,
+    true, true, false, false, false, false, true, true,
+    true, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    false,
+  ],
+  [
+    false, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    false, false, true, false, false, false, false, false,
+    true, true, false, false, false, false, true, true,
+    true, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    false,
+  ],
+  [
+    false, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    false, true, false, false, false, false, false, true,
+    true, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    false,
+  ],
+  [
+    false, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    true, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    false,
+  ],
+  [
+    false, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    false,
+  ],
+]
 
 const processingDocuments: { name: string; status: "processing" | "done" }[] = [
   { name: "09_Vega_Capital_Fund_X_Side_Letter__Sample_.pdf", status: "done" },
@@ -544,10 +634,6 @@ const initialQuestionsByLibrary: Record<string, LibraryQuestion[]> = {
   ],
 }
 
-function answerCountFor(map: Record<string, LibraryQuestion[]>, libraryId: string) {
-  return (map[libraryId] ?? []).filter((q) => !q.archived).length
-}
-
 const categoryBadgeClass: Record<string, string> = {
   General: "bg-category-general",
   Compliance: "bg-category-compliance",
@@ -691,6 +777,20 @@ export default function LibrariesPage() {
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set())
   const [questionsByLibrary, setQuestionsByLibrary] = useState(initialQuestionsByLibrary)
   const [categoryPickerFor, setCategoryPickerFor] = useState<string | null>(null)
+  const [sourcePopoverFor, setSourcePopoverFor] = useState<string | null>(null)
+  const [sourcePopoverIndex, setSourcePopoverIndex] = useState(0)
+  const sourcePopoverRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (!sourcePopoverFor) return
+    function handleClickOutside(e: MouseEvent) {
+      if (sourcePopoverRef.current && !sourcePopoverRef.current.contains(e.target as Node)) {
+        setSourcePopoverFor(null)
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside)
+    return () => document.removeEventListener("mousedown", handleClickOutside)
+  }, [sourcePopoverFor])
   const [editingQuestion, setEditingQuestion] = useState<string | null>(null)
   const [draftAnswer, setDraftAnswer] = useState("")
   const [draftQuestion, setDraftQuestion] = useState("")
@@ -699,9 +799,22 @@ export default function LibrariesPage() {
   const [generatingFor, setGeneratingFor] = useState<string | null>(null)
   const [revealingFor, setRevealingFor] = useState<string | null>(null)
   const [revealText, setRevealText] = useState("")
+  const [aiStatusText, setAiStatusText] = useState("Thinking...")
   const textareaRefs = useRef<Record<string, HTMLTextAreaElement | null>>({})
   const answerRefs = useRef<Record<string, HTMLParagraphElement | null>>({})
+  const questionsScrollRef = useRef<HTMLDivElement | null>(null)
+  const cardRefs = useRef<Record<string, HTMLDivElement | null>>({})
   const [overflowingAnswers, setOverflowingAnswers] = useState<Set<string>>(new Set())
+  const [expandedQuestions, setExpandedQuestions] = useState<Set<string>>(new Set())
+
+  function toggleExpanded(question: string) {
+    setExpandedQuestions((prev) => {
+      const next = new Set(prev)
+      if (next.has(question)) next.delete(question)
+      else next.add(question)
+      return next
+    })
+  }
   const [sourceDocumentsByLibrary, setSourceDocumentsByLibrary] = useState(
     initialSourceDocumentsByLibrary,
   )
@@ -926,6 +1039,56 @@ export default function LibrariesPage() {
     }))
   }
 
+  function addNewQuestion() {
+    const existing = questionsByLibrary[selectedLibraryId] ?? []
+    const blank = existing.find((q) => !q.archived && q.question.trim() === "")
+    if (blank) {
+      setEditingQuestion(blank.question)
+      setDraftQuestion(blank.question)
+      setDraftAnswer(blank.answer)
+    } else {
+      const updatedAt = new Intl.DateTimeFormat("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }).format(new Date())
+      const newQuestion: LibraryQuestion = {
+        question: "",
+        answer: "",
+        categories: [],
+        status: "Draft",
+        source: "human",
+        updatedAt,
+        sourceDocument: "",
+      }
+      setQuestionsByLibrary((prev) => ({
+        ...prev,
+        [selectedLibraryId]: [newQuestion, ...(prev[selectedLibraryId] ?? [])],
+      }))
+      setEditingQuestion("")
+      setDraftQuestion("")
+      setDraftAnswer("")
+    }
+    setQuestionTab("active")
+    setCategoryFilter("All")
+    setSearchOpen(false)
+    setSearchQuery("")
+    requestAnimationFrame(() => {
+      questionsScrollRef.current?.scrollTo({ top: 0, behavior: "smooth" })
+    })
+  }
+
+  function jumpToQuestion(q: LibraryQuestion) {
+    setSearchOpen(false)
+    setSearchQuery("")
+    setQuestionTab(q.archived ? "archive" : "active")
+    setCategoryFilter("All")
+    setExpandedQuestions((prev) => new Set(prev).add(q.question))
+    requestAnimationFrame(() => {
+      cardRefs.current[q.question]?.scrollIntoView({ behavior: "smooth", block: "center" })
+    })
+  }
+
   function applyFormatting(questionText: string, wrap: (selected: string) => string) {
     const el = textareaRefs.current[questionText]
     if (!el) return
@@ -942,10 +1105,17 @@ export default function LibrariesPage() {
     })
   }
 
-  function runAiAction(action: "improve" | "shorten" | "lengthen", questionText: string) {
+  function runAiAction(
+    action: "improve" | "shorten" | "lengthen" | "ask",
+    questionText: string,
+    prompt?: string,
+  ) {
     setGeneratingFor(questionText)
+    setAiStatusText("Thinking...")
     const current = draftAnswer
+    const verbTimer = setTimeout(() => setAiStatusText(`${aiActionVerb[action]}...`), 400)
     setTimeout(() => {
+      clearTimeout(verbTimer)
       let result = current
       if (action === "shorten") {
         const firstSentence = current.split(/(?<=[.!?])\s+/)[0]
@@ -955,7 +1125,10 @@ export default function LibrariesPage() {
       } else if (action === "improve") {
         result = current.trim().replace(/\s+/g, " ")
         result = result.charAt(0).toUpperCase() + result.slice(1)
+      } else if (action === "ask") {
+        result = `${current} Updated based on the newly uploaded source documents${prompt ? ` — "${prompt}"` : ""}.`
       }
+      setAiStatusText("Generating answer...")
       setGeneratingFor(null)
       setRevealText(result)
       setRevealingFor(questionText)
@@ -969,11 +1142,51 @@ export default function LibrariesPage() {
     }, 900)
   }
 
+  function submitAskAi() {
+    if (!askAiOpenFor) return
+    const questionText = askAiOpenFor
+    const prompt = askAiPrompt.trim()
+    setAskAiOpenFor(null)
+    setAskAiPrompt("")
+    runAiAction("ask", questionText, prompt || undefined)
+  }
+
   const [createOpen, setCreateOpen] = useState(false)
   const [newLibraryName, setNewLibraryName] = useState("")
   const [fundQuery, setFundQuery] = useState("")
   const [selectedFunds, setSelectedFunds] = useState<string[]>([])
   const [importFile, setImportFile] = useState<File | null>(null)
+  const [renameLibraryFor, setRenameLibraryFor] = useState<string | null>(null)
+  const [renameLibraryName, setRenameLibraryName] = useState("")
+
+  function openRenameLibrary(library: Library) {
+    setRenameLibraryFor(library.id)
+    setRenameLibraryName(library.name)
+  }
+
+  function submitRenameLibrary() {
+    if (!renameLibraryFor || !renameLibraryName.trim()) return
+    const id = renameLibraryFor
+    const name = renameLibraryName.trim()
+    setLibraries((prev) => prev.map((l) => (l.id === id ? { ...l, name } : l)))
+    setRenameLibraryFor(null)
+    setRenameLibraryName("")
+    showSavedToast("Library renamed")
+  }
+
+  function archiveLibrary(id: string) {
+    const library = libraries.find((l) => l.id === id)
+    if (!library) return
+    setLibraries((prev) => prev.map((l) => (l.id === id ? { ...l, archived: true } : l)))
+    if (selectedLibraryId === id) {
+      const next = libraries.find((l) => l.id !== id && !l.archived)
+      if (next) setSelectedLibraryId(next.id)
+    }
+    showUndoToast("Library archived", () => {
+      setLibraries((prev) => prev.map((l) => (l.id === id ? { ...l, archived: false } : l)))
+      setSelectedLibraryId(id)
+    })
+  }
 
   const matchingFunds = availableFundNames.filter(
     (fund) =>
@@ -996,7 +1209,7 @@ export default function LibrariesPage() {
       {
         id,
         name: newLibraryName.trim(),
-        group: selectedFunds.length > 0 ? "Fund-specific" : "General",
+        group: selectedFunds.length > 0 ? "Fund-specific" : "Global",
         funds: selectedFunds,
       },
     ])
@@ -1011,19 +1224,19 @@ export default function LibrariesPage() {
   const questions = questionsByLibrary[selectedLibraryId] ?? []
   const activeQuestions = questions.filter((q) => !q.archived)
   const archivedQuestions = questions.filter((q) => q.archived)
+  const searchDialogResults = searchQuery.trim()
+    ? questions.filter(
+        (q) =>
+          q.question.toLowerCase().includes(searchQuery.trim().toLowerCase()) ||
+          q.answer.toLowerCase().includes(searchQuery.trim().toLowerCase()),
+      )
+    : []
   const tabQuestions = questionTab === "active" ? activeQuestions : archivedQuestions
   const categoryQuestions =
     categoryFilter === "All"
       ? tabQuestions
       : tabQuestions.filter((q) => q.categories.includes(categoryFilter))
-  const searchedQuestions = searchQuery.trim()
-    ? categoryQuestions.filter(
-        (q) =>
-          q.question.toLowerCase().includes(searchQuery.trim().toLowerCase()) ||
-          q.answer.toLowerCase().includes(searchQuery.trim().toLowerCase()),
-      )
-    : categoryQuestions
-  const visibleQuestions = [...searchedQuestions].sort((a, b) => {
+  const visibleQuestions = [...categoryQuestions].sort((a, b) => {
     if (questionSort === "ai") {
       return (a.source === "ai" ? 0 : 1) - (b.source === "ai" ? 0 : 1)
     }
@@ -1036,24 +1249,35 @@ export default function LibrariesPage() {
   const historyQuestion = questions.find((q) => q.question === historyOpenFor)
 
   const visibleQuestionKey = visibleQuestions.map((q) => q.question).join("|")
+  const expandedKey = [...expandedQuestions].sort().join("|")
 
   useEffect(() => {
-    const next = new Set<string>()
-    Object.entries(answerRefs.current).forEach(([question, el]) => {
-      if (el && el.scrollHeight > el.clientHeight + 1) {
-        next.add(question)
-      }
-    })
-    // Requires layout after paint (scrollHeight vs clientHeight) — can't be derived at render time.
-    // Bail out if unchanged so this can't cascade into a render loop.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setOverflowingAnswers((prev) => {
-      if (prev.size === next.size && [...prev].every((q) => next.has(q))) {
-        return prev
-      }
-      return next
-    })
-  }, [visibleQuestionKey, selectedLibraryId])
+    const measure = () => {
+      const next = new Set<string>()
+      Object.entries(answerRefs.current).forEach(([question, el]) => {
+        if (el && el.scrollHeight > el.clientHeight + 1) {
+          next.add(question)
+        }
+      })
+      // Requires layout after paint (scrollHeight vs clientHeight) — can't be derived at render time.
+      // Bail out if unchanged so this can't cascade into a render loop.
+      setOverflowingAnswers((prev) => {
+        if (prev.size === next.size && [...prev].every((q) => next.has(q))) {
+          return prev
+        }
+        return next
+      })
+    }
+    // Defer to the next frame so layout has settled before measuring, then
+    // re-measure once web fonts finish swapping in (metrics can shift the line count).
+    const raf = requestAnimationFrame(measure)
+    document.fonts?.ready.then(measure)
+    window.addEventListener("resize", measure)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener("resize", measure)
+    }
+  }, [visibleQuestionKey, selectedLibraryId, expandedKey])
   const historyEntries: AnswerHistoryEntry[] = historyQuestion
     ? (historyQuestion.history ?? [
         {
@@ -1066,7 +1290,7 @@ export default function LibrariesPage() {
 
   return (
     <div className="flex h-svh">
-      <aside className="flex w-72 shrink-0 flex-col border-r">
+      <aside className="flex w-[21.6rem] shrink-0 flex-col border-r">
         <div className="flex items-center justify-between px-4 py-4">
           <h2 className="text-sm font-medium">Knowledge libraries</h2>
           <Button
@@ -1083,6 +1307,7 @@ export default function LibrariesPage() {
             {libraryGroups.map((group) => {
               const groupLibraries = libraries.filter(
                 (library) =>
+                  !library.archived &&
                   library.group === group &&
                   library.name.toLowerCase().includes(libraryQuery.trim().toLowerCase()),
               )
@@ -1106,9 +1331,10 @@ export default function LibrariesPage() {
                   {groupExpanded && (
                   <div className="flex flex-col gap-0.5">
                     {groupLibraries.map((library) => (
-                      <button
+                      <div
                         key={library.id}
-                        type="button"
+                        role="button"
+                        tabIndex={0}
                         onClick={() => {
                           setSelectedLibraryId(library.id)
                           setQuestionTab("active")
@@ -1116,8 +1342,18 @@ export default function LibrariesPage() {
                           setSearchOpen(false)
                           setSearchQuery("")
                         }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault()
+                            setSelectedLibraryId(library.id)
+                            setQuestionTab("active")
+                            setCategoryFilter("All")
+                            setSearchOpen(false)
+                            setSearchQuery("")
+                          }
+                        }}
                         className={cn(
-                          "group flex items-center justify-between gap-2 rounded-md px-3 py-2.5 text-left transition-colors",
+                          "group flex cursor-pointer items-center justify-between gap-2 rounded-md px-3 py-2.5 text-left transition-colors",
                           selectedLibraryId === library.id
                             ? "bg-foreground/5"
                             : "hover:bg-muted/50",
@@ -1126,11 +1362,46 @@ export default function LibrariesPage() {
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium">{library.name}</p>
                           <p className="truncate text-xs text-muted-foreground">
-                            {answerCountFor(questionsByLibrary, library.id)} answers
+                            {(questionsByLibrary[library.id] ?? []).filter((q) => !q.archived)
+                              .length}{" "}
+                            answers
                           </p>
                         </div>
-                        <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-                      </button>
+                        <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label="Rename library"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  openRenameLibrary(library)
+                                }}
+                              >
+                                <PencilIcon />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Rename</TooltipContent>
+                          </Tooltip>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label="Archive library"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  archiveLibrary(library.id)
+                                }}
+                              >
+                                <ArchiveIcon />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Archive</TooltipContent>
+                          </Tooltip>
+                        </div>
+                      </div>
                     ))}
                   </div>
                   )}
@@ -1230,26 +1501,49 @@ export default function LibrariesPage() {
             </Button>
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-6">
+        <div ref={questionsScrollRef} className="min-h-0 flex-1 overflow-y-auto p-6">
         <div className="mx-auto flex max-w-[62.4rem] flex-col gap-6">
           {rightView === "questions" ? (
             <>
           <div className="flex items-start justify-between gap-4">
             <div>
               <h1 className="text-2xl font-semibold">{selectedLibrary.name}</h1>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {activeQuestions.length} {activeQuestions.length === 1 ? "answer" : "answers"}
-              </p>
+              {selectedLibrary.funds.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {selectedLibrary.funds.map((fund) => (
+                    <Badge key={fund} variant="secondary" className="font-normal">
+                      {fund}
+                    </Badge>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <Button variant="outline">
                 <UploadIcon />
                 Import
               </Button>
-              <Button>
+              <Button onClick={addNewQuestion}>
                 <PlusIcon />
-                Add Q&A
+                Add Questions
               </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="icon" aria-label="Library actions">
+                    <EllipsisIcon />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => openRenameLibrary(selectedLibrary)}>
+                    <PencilIcon />
+                    Rename
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => archiveLibrary(selectedLibrary.id)}>
+                    <ArchiveIcon />
+                    Archive
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
 
@@ -1280,30 +1574,7 @@ export default function LibrariesPage() {
             })}
           </div>
 
-          {searchOpen ? (
-            <div className="flex items-center gap-2">
-              <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
-              <input
-                autoFocus
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search questions and answers..."
-                className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-              />
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Close search"
-                onClick={() => {
-                  setSearchOpen(false)
-                  setSearchQuery("")
-                }}
-              >
-                <XIcon />
-              </Button>
-            </div>
-          ) : (
-            <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
                 {categories.map((category) => (
                   <Button
@@ -1346,7 +1617,6 @@ export default function LibrariesPage() {
                 </DropdownMenu>
               </div>
             </div>
-          )}
 
           {visibleQuestions.length === 0 ? (
             <Card>
@@ -1362,6 +1632,7 @@ export default function LibrariesPage() {
                   const isArchiving = archivingIds.has(q.question)
                   const isReadMore = readMoreIds.has(q.question)
                   const isLongAnswer = overflowingAnswers.has(q.question) || isReadMore
+                  const isExpanded = isEditing || expandedQuestions.has(q.question)
                   const sourceBadge =
                     q.source === "ai" ? (
                       <Badge variant="outline" className="gap-1">
@@ -1439,6 +1710,7 @@ export default function LibrariesPage() {
                                 setEditingQuestion(q.question)
                                 setDraftAnswer(q.answer)
                                 setDraftQuestion(q.question)
+                                setExpandedQuestions((prev) => new Set(prev).add(q.question))
                               }
                             }}
                           >
@@ -1492,6 +1764,9 @@ export default function LibrariesPage() {
                   return (
                     <div
                       key={q.question}
+                      ref={(el) => {
+                        cardRefs.current[q.question] = el
+                      }}
                       className={cn(
                         "grid rounded-card transition-[grid-template-rows] duration-300 ease-in",
                         isArchiving ? "grid-rows-[0fr]" : "grid-rows-[1fr]",
@@ -1521,27 +1796,29 @@ export default function LibrariesPage() {
                                   className="-mx-5 h-auto min-w-0 flex-1 rounded-none border-0 border-b px-5 py-3 font-semibold focus-visible:ring-0"
                                 />
                               ) : (
-                                <p className="min-w-0 flex-1 font-semibold">{q.question}</p>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleExpanded(q.question)}
+                                  className="flex min-w-0 flex-1 items-start gap-2 text-left"
+                                >
+                                  <ChevronRightIcon
+                                    className={cn(
+                                      "mt-1 size-4 shrink-0 text-muted-foreground transition-transform",
+                                      isExpanded && "rotate-90",
+                                    )}
+                                  />
+                                  <p className="min-w-0 flex-1 font-semibold">{q.question}</p>
+                                </button>
                               )}
                               {!isEditing && actionIcons}
                             </div>
                             <div className="min-w-0">
-                              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                              <div className="mt-1 flex flex-wrap items-center gap-1.5">
                                 {categoryBadges}
                                 {addCategoryButton}
-                                {!isEditing && (
-                                  <>
-                                    <Badge
-                                      variant="secondary"
-                                      className="bg-status-positive/15 text-status-positive"
-                                    >
-                                      {q.status}
-                                    </Badge>
-                                    {sourceBadge}
-                                  </>
-                                )}
+                                {!isEditing && sourceBadge}
                               </div>
-                              {!isEditing && (
+                              {!isEditing && isExpanded && (
                                 <>
                                   <p className="mt-3 text-xs font-medium text-muted-foreground">
                                     Answers
@@ -1566,9 +1843,6 @@ export default function LibrariesPage() {
                                       </button>
                                     )}
                                   </p>
-                                  <p className="mt-3 text-sm text-muted-foreground">
-                                    Updated {q.updatedAt}
-                                  </p>
                                 </>
                               )}
                             </div>
@@ -1576,6 +1850,21 @@ export default function LibrariesPage() {
                           {isEditing && (
                             <div className="border-t">
                                 <div className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-1.5">
+                                  {generatingFor === q.question || revealingFor === q.question ? (
+                                    <div className="flex items-center gap-2 py-1">
+                                      <FlickerSpinner
+                                        grids={aiThinkingGrids}
+                                        variant="5x5"
+                                        size={16}
+                                        onColor="#262626"
+                                        offColor="#E5E5E5"
+                                      />
+                                      <span className="text-sm text-muted-foreground">
+                                        {aiStatusText}
+                                      </span>
+                                    </div>
+                                  ) : (
+                                  <>
                                     <div className="flex items-center gap-0.5">
                                       <Button
                                         variant="ghost"
@@ -1602,6 +1891,19 @@ export default function LibrariesPage() {
                                         }
                                       >
                                         <ItalicIcon />
+                                      </Button>
+                                      <Button
+                                        variant="ghost"
+                                        size="icon-xs"
+                                        aria-label="Heading"
+                                        onClick={() =>
+                                          applyFormatting(
+                                            q.question,
+                                            (s) => `## ${s || "Heading"}`,
+                                          )
+                                        }
+                                      >
+                                        <HeadingIcon />
                                       </Button>
                                       <Button
                                         variant="ghost"
@@ -1640,6 +1942,20 @@ export default function LibrariesPage() {
                                       <Button
                                         variant="ghost"
                                         size="icon-xs"
+                                        aria-label="Table"
+                                        onClick={() =>
+                                          applyFormatting(
+                                            q.question,
+                                            () =>
+                                              "| Column 1 | Column 2 |\n| --- | --- |\n| Cell | Cell |",
+                                          )
+                                        }
+                                      >
+                                        <TableIcon />
+                                      </Button>
+                                      <Button
+                                        variant="ghost"
+                                        size="icon-xs"
                                         aria-label="Link"
                                         onClick={() =>
                                           applyFormatting(
@@ -1649,6 +1965,19 @@ export default function LibrariesPage() {
                                         }
                                       >
                                         <LinkIcon />
+                                      </Button>
+                                      <Button
+                                        variant="ghost"
+                                        size="icon-xs"
+                                        aria-label="Image"
+                                        onClick={() =>
+                                          applyFormatting(
+                                            q.question,
+                                            (s) => `![${s || "alt text"}](url)`,
+                                          )
+                                        }
+                                      >
+                                        <ImagePlusIcon />
                                       </Button>
                                     </div>
                                     <div className="flex items-center gap-2">
@@ -1695,6 +2024,8 @@ export default function LibrariesPage() {
                                         </DropdownMenuContent>
                                       </DropdownMenu>
                                     </div>
+                                  </>
+                                  )}
                                   </div>
                                   <div className="relative">
                                     <Textarea
@@ -1745,7 +2076,17 @@ export default function LibrariesPage() {
                                     <Button
                                       variant="outline"
                                       size="sm"
-                                      onClick={() => setEditingQuestion(null)}
+                                      onClick={() => {
+                                        if (!q.question.trim() && !q.answer.trim()) {
+                                          setQuestionsByLibrary((prev) => ({
+                                            ...prev,
+                                            [selectedLibraryId]: (
+                                              prev[selectedLibraryId] ?? []
+                                            ).filter((item) => item !== q),
+                                          }))
+                                        }
+                                        setEditingQuestion(null)
+                                      }}
                                     >
                                       Cancel
                                     </Button>
@@ -1771,54 +2112,131 @@ export default function LibrariesPage() {
                                   </div>
                                 </div>
                               )}
+                          {isExpanded && (
                           <div className="flex flex-wrap items-center gap-2 bg-muted/60 px-5 py-3 text-sm">
-                            <span className="shrink-0 text-muted-foreground">Source</span>
-                            <div className="group/source relative inline-block min-w-0">
-                              <Badge variant="secondary" className="min-w-0 max-w-56">
-                                <span className="truncate">{q.sourceDocument}</span>
-                              </Badge>
-                              <div className="pointer-events-none invisible absolute bottom-full left-0 z-20 mb-2 w-72 rounded-lg border bg-popover p-4 opacity-0 shadow-md transition-opacity group-hover/source:visible group-hover/source:pointer-events-auto group-hover/source:opacity-100">
-                                <div className="flex items-center gap-2">
-                                  <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted">
-                                    <FileTextIcon className="size-3.5 text-muted-foreground" />
-                                  </div>
-                                  <p className="truncate text-sm font-medium">
-                                    {q.sourceDocument}
-                                  </p>
-                                </div>
-                                <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">
-                                  Source document referenced for this answer.
-                                </p>
-                                <Button size="xs" variant="secondary" className="mt-3">
-                                  View
-                                </Button>
-                              </div>
-                            </div>
-                            {(q.additionalSourceDocuments ?? []).map((doc) => (
-                              <Badge
-                                key={doc}
-                                variant="secondary"
-                                className="min-w-0 max-w-56 gap-1"
-                              >
-                                <span className="truncate">{doc}</span>
-                                {isEditing && (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      removeSourceDocument(selectedLibraryId, q.question, doc)
-                                    }
-                                    aria-label={`Remove ${doc}`}
-                                    className="rounded-full hover:bg-black/10"
+                            {!q.sourceDocument && (
+                              <span className="text-muted-foreground">No sources linked</span>
+                            )}
+                            {q.sourceDocument && (() => {
+                              const allSourceDocs = [
+                                q.sourceDocument,
+                                ...(q.additionalSourceDocuments ?? []),
+                              ]
+                              const activeIndex = Math.min(
+                                sourcePopoverIndex,
+                                allSourceDocs.length - 1,
+                              )
+                              const activeDoc = allSourceDocs[activeIndex]
+                              const isOpen = sourcePopoverFor === q.question
+                              return (
+                                <div className="relative inline-block min-w-0">
+                                  <Badge
+                                    asChild
+                                    variant="secondary"
+                                    className="min-w-0 max-w-56 cursor-pointer gap-1.5"
                                   >
-                                    <XIcon className="size-3" />
-                                  </button>
-                                )}
-                              </Badge>
-                            ))}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setSourcePopoverFor(isOpen ? null : q.question)
+                                        setSourcePopoverIndex(0)
+                                      }}
+                                    >
+                                      <FileTextIcon className="size-3 shrink-0" />
+                                      <span className="truncate">{q.sourceDocument}</span>
+                                      {allSourceDocs.length > 1 && (
+                                        <span className="shrink-0 text-muted-foreground">
+                                          +{allSourceDocs.length - 1}
+                                        </span>
+                                      )}
+                                    </button>
+                                  </Badge>
+                                  {isOpen && (
+                                    <div
+                                      ref={sourcePopoverRef}
+                                      className="absolute bottom-full left-0 z-20 mb-2 w-72 rounded-lg border bg-popover p-4 shadow-md"
+                                    >
+                                      {allSourceDocs.length > 1 && (
+                                        <div className="flex items-center gap-1">
+                                          <Button
+                                            variant="ghost"
+                                            size="icon-xs"
+                                            aria-label="Previous document"
+                                            disabled={activeIndex === 0}
+                                            onClick={() =>
+                                              setSourcePopoverIndex((i) => Math.max(0, i - 1))
+                                            }
+                                          >
+                                            <ChevronLeftIcon className="size-3.5" />
+                                          </Button>
+                                          <span className="text-xs text-muted-foreground">
+                                            {activeIndex + 1}/{allSourceDocs.length}
+                                          </span>
+                                          <Button
+                                            variant="ghost"
+                                            size="icon-xs"
+                                            aria-label="Next document"
+                                            disabled={activeIndex === allSourceDocs.length - 1}
+                                            onClick={() =>
+                                              setSourcePopoverIndex((i) =>
+                                                Math.min(allSourceDocs.length - 1, i + 1),
+                                              )
+                                            }
+                                          >
+                                            <ChevronRightIcon className="size-3.5" />
+                                          </Button>
+                                        </div>
+                                      )}
+                                      <div
+                                        className={cn(
+                                          "flex items-center gap-2",
+                                          allSourceDocs.length > 1 && "mt-3",
+                                        )}
+                                      >
+                                        <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted">
+                                          <FileTextIcon className="size-3.5 text-muted-foreground" />
+                                        </div>
+                                        <button
+                                          type="button"
+                                          className="truncate text-sm font-medium hover:underline"
+                                        >
+                                          {activeDoc}
+                                        </button>
+                                      </div>
+                                      <p className="mt-2 line-clamp-3 text-xs text-muted-foreground">
+                                        Sets out the Firm&apos;s policy and the operating
+                                        procedures referenced in this answer, including
+                                        applicable definitions, effective dates, and any
+                                        conditions attached to the disclosed terms. Maintained by
+                                        the Legal &amp; Compliance team as part of the standard
+                                        due diligence data room.
+                                      </p>
+                                      {isEditing && activeIndex > 0 && (
+                                        <Button
+                                          size="xs"
+                                          variant="secondary"
+                                          className="mt-3"
+                                          onClick={() => {
+                                            removeSourceDocument(
+                                              selectedLibraryId,
+                                              q.question,
+                                              activeDoc,
+                                            )
+                                            setSourcePopoverIndex((i) => Math.max(0, i - 1))
+                                          }}
+                                        >
+                                          Remove
+                                        </Button>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              )
+                            })()}
                             {isEditing && (
                               <label
                                 aria-label="Upload source document"
-                                className="flex size-6 cursor-pointer items-center justify-center rounded-full border border-dashed text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+                                className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full bg-button-secondary text-button-secondary-foreground transition-colors hover:bg-button-secondary/80"
                               >
                                 <UploadIcon className="size-3" />
                                 <input
@@ -1834,6 +2252,7 @@ export default function LibrariesPage() {
                               </label>
                             )}
                           </div>
+                          )}
                         </div>
                         </div>
                       </div>
@@ -1940,6 +2359,22 @@ export default function LibrariesPage() {
         </div>
 
         {askAiOpenFor && (
+          <>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-40 h-44">
+              {[2, 5, 10, 18].map((blur, i) => (
+                <div
+                  key={blur}
+                  className="absolute inset-0"
+                  style={{
+                    backdropFilter: `blur(${blur}px)`,
+                    WebkitBackdropFilter: `blur(${blur}px)`,
+                    maskImage: `linear-gradient(to top, black, transparent ${30 + i * 20}%)`,
+                    WebkitMaskImage: `linear-gradient(to top, black, transparent ${30 + i * 20}%)`,
+                  }}
+                />
+              ))}
+              <div className="absolute inset-0 bg-linear-to-t from-background/80 via-background/40 to-transparent" />
+            </div>
           <div className="absolute inset-x-0 bottom-6 z-50 flex justify-center px-4">
             <div className="w-full max-w-xl overflow-hidden rounded-3xl border bg-background shadow-lg">
             <div className="flex items-center gap-2 bg-muted/50 px-4 py-2.5">
@@ -1961,13 +2396,28 @@ export default function LibrariesPage() {
               </button>
             </div>
             <div className="flex items-center gap-3 px-4 py-3">
-              <PlusIcon className="size-4 shrink-0 text-muted-foreground" />
+              <label
+                aria-label="Upload source document"
+                className="flex shrink-0 cursor-pointer items-center justify-center text-muted-foreground hover:text-foreground"
+              >
+                <PlusIcon className="size-4" />
+                <input
+                  type="file"
+                  className="hidden"
+                  onChange={(e) => {
+                    handleUploadSourceForQuestion(askAiOpenFor, e.target.files?.[0])
+                    e.target.value = ""
+                  }}
+                />
+              </label>
               <input
                 autoFocus
                 value={askAiPrompt}
                 onChange={(e) => setAskAiPrompt(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === "Escape") {
+                  if (e.key === "Enter") {
+                    submitAskAi()
+                  } else if (e.key === "Escape") {
                     setAskAiOpenFor(null)
                     setAskAiPrompt("")
                   }
@@ -1980,16 +2430,14 @@ export default function LibrariesPage() {
                 size="icon-sm"
                 className="rounded-full"
                 aria-label="Send"
-                onClick={() => {
-                  setAskAiOpenFor(null)
-                  setAskAiPrompt("")
-                }}
+                onClick={submitAskAi}
               >
                 <ArrowUpIcon />
               </Button>
             </div>
           </div>
         </div>
+          </>
         )}
       </div>
 
@@ -2016,24 +2464,22 @@ export default function LibrariesPage() {
                   <div key={i} className="rounded-md border p-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-medium text-muted-foreground">
-                        {i === 0 ? "Current version" : `Version ${historyEntries.length - i}`}
-                      </span>
-                      <span className="shrink-0 text-xs text-muted-foreground">
                         {entry.updatedAt}
                       </span>
-                    </div>
-                    {entry.source === "ai" && (
-                      <div className="mt-2 flex flex-col gap-1.5">
-                        <Badge variant="outline" className="w-fit gap-1">
+                      {entry.source === "ai" && (
+                        <Badge variant="outline" className="w-fit shrink-0 gap-1">
                           <SparklesIcon className="size-3" />
                           AI-assisted
                         </Badge>
-                        {entry.prompt && (
-                          <p className="text-xs text-muted-foreground">
-                            Prompt: &quot;{entry.prompt}&quot;
-                          </p>
-                        )}
-                      </div>
+                      )}
+                    </div>
+                    {entry.source === "ai" && entry.prompt && (
+                      <Badge
+                        variant="secondary"
+                        className="mt-2 w-fit max-w-full font-normal wrap-break-word whitespace-normal"
+                      >
+                        Prompt: &quot;{entry.prompt}&quot;
+                      </Badge>
                     )}
                     <p className="mt-2 text-sm text-muted-foreground">{entry.answer}</p>
                   </div>
@@ -2043,6 +2489,117 @@ export default function LibrariesPage() {
           </div>
         </aside>
       )}
+
+      <Dialog
+        open={searchOpen}
+        onOpenChange={(open) => {
+          setSearchOpen(open)
+          if (!open) setSearchQuery("")
+        }}
+      >
+        <DialogContent
+          showCloseButton={false}
+          className="sm:max-w-lg gap-0 overflow-hidden p-0 outline-4 outline-accent border"
+        >
+          <DialogHeader className="sr-only">
+            <DialogTitle>Search questions</DialogTitle>
+          </DialogHeader>
+          <div className="flex items-center gap-3 border-b px-4 py-3">
+            <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
+            <input
+              autoFocus
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search questions and answers..."
+              className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            />
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => {
+                setSearchOpen(false)
+                setSearchQuery("")
+              }}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <XIcon className="size-4" />
+            </button>
+          </div>
+          <div className="max-h-96 overflow-y-auto">
+            {searchQuery.trim() === "" ? (
+              <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
+                <SearchIcon className="size-8 text-muted-foreground/40" />
+                <div>
+                  <p className="text-sm font-medium">Search this library</p>
+                  <p className="text-xs text-muted-foreground">
+                    Find questions and answers by keyword
+                  </p>
+                </div>
+              </div>
+            ) : searchDialogResults.length === 0 ? (
+              <div className="py-14 text-center text-sm text-muted-foreground">
+                No results for &quot;{searchQuery}&quot;
+              </div>
+            ) : (
+              <div className="divide-y">
+                {searchDialogResults.map((q) => (
+                  <button
+                    key={q.question}
+                    type="button"
+                    onClick={() => jumpToQuestion(q)}
+                    className="flex w-full flex-col gap-1 px-4 py-3 text-left hover:bg-accent"
+                  >
+                    <p className="truncate text-sm font-medium">{q.question}</p>
+                    <p className="line-clamp-1 text-xs text-muted-foreground">{q.answer}</p>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={!!renameLibraryFor}
+        onOpenChange={(open) => {
+          if (!open) {
+            setRenameLibraryFor(null)
+            setRenameLibraryName("")
+          }
+        }}
+      >
+        <DialogContent showCloseButton={false} className="sm:max-w-sm outline-4 outline-accent border">
+          <DialogHeader className="mb-4 sr-only">
+            <DialogTitle>Rename library</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="rename-library-name">Library name</Label>
+            <Input
+              id="rename-library-name"
+              autoFocus
+              value={renameLibraryName}
+              onChange={(e) => setRenameLibraryName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") submitRenameLibrary()
+              }}
+            />
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setRenameLibraryFor(null)
+                setRenameLibraryName("")
+              }}
+            >
+              Cancel
+            </Button>
+            <Button onClick={submitRenameLibrary} disabled={!renameLibraryName.trim()}>
+              Save
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={createOpen}

@@ -1,5 +1,4 @@
 import {
-  HomeIcon,
   LayoutDashboardIcon,
   FolderKanbanIcon,
   LibraryIcon,
@@ -10,7 +9,6 @@ import {
 } from "lucide-react"
 
 export const navItems = [
-  { title: "Home", url: "/home", icon: HomeIcon },
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboardIcon },
   { title: "DDQ Cases", url: "/cases", icon: FolderKanbanIcon },
   { title: "Knowledge Libraries", url: "/libraries", icon: LibraryIcon },
