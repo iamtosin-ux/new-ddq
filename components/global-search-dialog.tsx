@@ -107,19 +107,7 @@ export function GlobalSearchDialog({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
-          {showEmptyState ? (
-            <div className="flex items-center justify-center gap-4 py-16">
-              <div className="flex size-16 shrink-0 items-center justify-center rounded-full bg-muted">
-                <SearchIcon className="size-6 text-muted-foreground" />
-              </div>
-              <div>
-                <p className="font-medium">Search</p>
-                <p className="text-sm text-muted-foreground">
-                  Find cases, funds, LPs, and documents
-                </p>
-              </div>
-            </div>
-          ) : results.length > 0 ? (
+          {showEmptyState ? null : results.length > 0 ? (
             <div className="divide-y">
               {results.map((item) => (
                 <CaseResult key={item.id} item={item} today={today} />

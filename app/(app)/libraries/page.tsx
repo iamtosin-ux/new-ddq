@@ -1185,8 +1185,8 @@ export default function LibrariesPage() {
     : []
 
   return (
-    <div className="flex h-svh">
-      <aside className="flex w-[21.6rem] shrink-0 flex-col border-r">
+    <div className="flex h-svh overflow-x-auto">
+      <aside className="flex w-64 shrink-0 flex-col border-r lg:w-[21.6rem]">
         <div className="flex items-center justify-between px-4 py-4">
           <h2 className="text-sm font-medium">Knowledge libraries</h2>
           <Button
@@ -1319,7 +1319,7 @@ export default function LibrariesPage() {
         </div>
       </aside>
 
-      <div className="relative flex flex-1 flex-col overflow-hidden">
+      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
         <div className="flex h-16 shrink-0 items-center justify-between border-b px-6">
           <h1 className="min-w-0 truncate text-lg font-semibold">{selectedLibrary.name}</h1>
           <div className="flex shrink-0 items-center gap-2">
@@ -1381,7 +1381,7 @@ export default function LibrariesPage() {
             </Button>
           </div>
         </div>
-        <div ref={questionsScrollRef} className="min-h-0 flex-1 overflow-y-auto p-6">
+        <div ref={questionsScrollRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto p-6">
         <div className="mx-auto flex max-w-[62.4rem] flex-col gap-6">
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -2225,7 +2225,7 @@ export default function LibrariesPage() {
       </div>
 
       {sourcesOpen && (
-        <aside className="flex w-96 shrink-0 flex-col border-l">
+        <aside className="flex w-72 shrink-0 flex-col border-l lg:w-96">
           <div className="flex h-16 shrink-0 items-center justify-between border-b px-4">
             <h2 className="text-sm font-medium">Sources</h2>
             <Button variant="outline" size="sm" asChild>
@@ -2299,7 +2299,7 @@ export default function LibrariesPage() {
       )}
 
       {historyOpenFor && (
-        <aside className="flex w-80 shrink-0 flex-col border-l">
+        <aside className="flex w-64 shrink-0 flex-col border-l lg:w-80">
           <div className="flex h-16 shrink-0 items-center justify-between border-b px-4">
             <h2 className="text-sm font-medium">Version history</h2>
             <Button

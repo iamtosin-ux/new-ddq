@@ -36,10 +36,9 @@ import { cn } from "@/lib/utils"
 import {
   cases,
   statusMeta,
+  statusLabelFor,
   allStatuses,
   getStatus,
-  deadlineTag,
-  daysBetween,
   formatDate,
   type CaseStatus,
   type DdqCase,
@@ -55,13 +54,6 @@ import {
 function CaseCard({ item, today }: { item: DdqCase & { status: CaseStatus }; today: Date }) {
   const status = statusMeta[item.status]
   const pct = (item.answered / item.total) * 100
-  const diff = daysBetween(new Date(item.deadline), today)
-  const countLabel =
-    diff < 0
-      ? `${Math.abs(diff)} ${Math.abs(diff) === 1 ? "day" : "days"}`
-      : diff === 0
-        ? "Due today"
-        : `${diff} ${diff === 1 ? "day" : "days"} left`
   return (
     <Link href={`/cases/${item.id}`} className="block">
       <Card className="py-5 transition-colors hover:bg-muted/50">
@@ -71,21 +63,9 @@ function CaseCard({ item, today }: { item: DdqCase & { status: CaseStatus }; tod
             <p className="truncate font-medium">{item.lp}</p>
             <p className="truncate text-xs text-muted-foreground">{item.description}</p>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {diff !== 0 && (
-              <span
-                className={cn(
-                  "text-xs whitespace-nowrap",
-                  diff < 0 ? "font-medium text-status-critical" : "text-muted-foreground",
-                )}
-              >
-                {countLabel}
-              </span>
-            )}
-            <Badge variant="secondary" className={status.badgeClass}>
-              {status.label}
-            </Badge>
-          </div>
+          <Badge variant="secondary" className={cn("shrink-0", status.badgeClass)}>
+            {statusLabelFor(item.status, item.deadline, today)}
+          </Badge>
         </div>
         <div className="flex flex-col gap-1 text-xs text-muted-foreground sm:flex-row sm:items-center sm:gap-5">
           <span className="flex items-center gap-1">
@@ -95,6 +75,10 @@ function CaseCard({ item, today }: { item: DdqCase & { status: CaseStatus }; tod
           <span className="flex items-center gap-1">
             <CalendarIcon className="size-3 shrink-0" />
             Created {formatDate(item.createdAt)}
+          </span>
+          <span className="flex items-center gap-1">
+            <CalendarIcon className="size-3 shrink-0" />
+            Due {formatDate(item.deadline)}
           </span>
         </div>
         <AssigneeAvatars assignees={item.assignees} />
@@ -301,7 +285,6 @@ export default function CasesPage() {
                 </TableHeader>
                 <TableBody>
                   {filtered.map((item) => {
-                    const tag = deadlineTag(item.deadline, today)
                     const status = statusMeta[item.status]
                     const pct = (item.answered / item.total) * 100
                     return (
@@ -338,16 +321,11 @@ export default function CasesPage() {
                         </TableCell>
                         <TableCell className="py-4">
                           <Badge variant="secondary" className={status.badgeClass}>
-                            {status.label}
+                            {statusLabelFor(item.status, item.deadline, today)}
                           </Badge>
                         </TableCell>
-                        <TableCell
-                          className={cn(
-                            "py-4",
-                            tag.overdue && "font-medium text-status-critical",
-                          )}
-                        >
-                          {tag.label}
+                        <TableCell className="py-4">
+                          {formatDate(item.deadline)}
                         </TableCell>
                       </TableRow>
                     )

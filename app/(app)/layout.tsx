@@ -184,8 +184,8 @@ function AppShell({ children }: { children: React.ReactNode }) {
       <GpAppSidebar onSearchClick={() => setSearchOpen(true)} />
       <SidebarInset className={cn(focused && "min-h-0")}>
         {!hideHeader && (
-          <header className="sticky top-0 z-10 flex h-16 items-center gap-3 border-b bg-background px-8">
-            <SidebarTrigger className="md:hidden" />
+          <header className="sticky top-0 z-10 flex h-16 items-center gap-3 border-b bg-background px-4 md:px-8">
+            <SidebarTrigger className="lg:hidden" />
             <div className="min-w-0 flex-1">{header.title}</div>
             <Button variant="outline" size="icon-sm" aria-label="Notifications">
               <BellIcon />

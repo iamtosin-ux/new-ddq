@@ -19,12 +19,16 @@ export type DdqCaseDetail = {
   title: string
   fund: string
   lp: string
+  lpEmail: string
   owner: string
   status: DdqCaseStatus
   receivedDate: string
   deadline: string
   createdAt: string
   ingestPhase: IngestPhase
+  ownerInitials: string[]
+  teamInitials: string[]
+  approverInitials: string[]
 }
 
 export type QuestionTable = {
@@ -71,10 +75,10 @@ export const functionTags = [
 ] as const
 
 export const teamMembers = [
-  { initials: "SO", name: "Sofia Ortiz" },
-  { initials: "AR", name: "Alex Romano" },
-  { initials: "PK", name: "Priya Kapoor" },
-  { initials: "JM", name: "James Miller" },
+  { initials: "SO", name: "Sofia Ortiz", team: "Compliance" },
+  { initials: "AR", name: "Alex Romano", team: "Legal" },
+  { initials: "PK", name: "Priya Kapoor", team: "Distribution" },
+  { initials: "JM", name: "James Miller", team: "Operations" },
 ] as const
 
 const BASE = "/api/ddq"

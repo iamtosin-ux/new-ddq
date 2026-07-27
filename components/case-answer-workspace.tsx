@@ -24,8 +24,11 @@ import {
 } from "@/components/vui/select"
 import {
 	DropdownMenu,
+	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
 	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/vui/dropdown-menu"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/vui/popover"
@@ -60,6 +63,7 @@ import {
 	type AnswerLibraryEntry,
 } from "@/lib/answer-library-data"
 import {
+	answerStatuses,
 	functionTags,
 	teamMembers,
 	type AnswerStatus,
@@ -73,15 +77,14 @@ import {
 	BoldIcon,
 	CalendarIcon,
 	CornerUpRightIcon,
-	CornerUpLeftIcon,
 	FileTextIcon,
 	HeadingIcon,
 	ImagePlusIcon,
 	ItalicIcon,
 	LinkIcon,
+	ListFilterIcon,
 	ListIcon,
 	ListOrderedIcon,
-	MessageSquareIcon,
 	MicIcon,
 	PaperclipIcon,
 	SearchIcon,
@@ -143,7 +146,6 @@ function AnswerPanel({
 	count,
 	onNavigate,
 	onPatch,
-	activity,
 	onAddNote,
 }: {
 	question: DdqQuestion
@@ -151,7 +153,6 @@ function AnswerPanel({
 	count: number
 	onNavigate: (offset: -1 | 1) => void
 	onPatch: PatchFn
-	activity: ActivityEntry[]
 	onAddNote: (text: string) => void
 }) {
 	const [draft, setDraft] = useState(question.answerText)
@@ -166,6 +167,24 @@ function AnswerPanel({
 	const [requestChangesNote, setRequestChangesNote] = useState("")
 	const [attachments, setAttachments] = useState<Attachment[]>([])
 	const [noteDraft, setNoteDraft] = useState("")
+	const suggestions = useMemo(() => suggestAnswers(question.id, 4), [question.id])
+	const suggestionConfidence = useMemo(() => {
+		const map = new Map<string, number>()
+		for (const entry of suggestions) {
+			let hash = 0
+			for (let i = 0; i < entry.id.length; i++) hash = (hash * 31 + entry.id.charCodeAt(i)) | 0
+			map.set(entry.id, 86 + (Math.abs(hash) % 14))
+		}
+		return map
+	}, [suggestions])
+	const [pendingSuggestion, setPendingSuggestion] = useState<AnswerLibraryEntry | null>(null)
+
+	function insertSuggestion() {
+		if (!pendingSuggestion) return
+		setDraft(pendingSuggestion.answer)
+		onPatch(question.id, { answerText: pendingSuggestion.answer })
+		setPendingSuggestion(null)
+	}
 
 	function addAttachment(file: File | undefined) {
 		if (!file) return
@@ -185,6 +204,7 @@ function AnswerPanel({
 	const aiBusy = generating || revealing
 	const hasContent = draft.trim().length > 0
 	const askAiReferenceText = hasContent ? draft : question.text
+	const isDirty = draft !== question.answerText
 
 	function commitDraft(status?: AnswerStatus) {
 		const patch: DdqQuestionPatch = {}
@@ -264,6 +284,13 @@ function AnswerPanel({
 		})
 		setRequestChangesNote("")
 	}
+
+	useEffect(() => {
+		const el = textareaRef.current
+		if (!el) return
+		el.style.height = "auto"
+		el.style.height = `${el.scrollHeight}px`
+	}, [draft, revealText])
 
 	return (
 		<div className="space-y-4">
@@ -406,24 +433,21 @@ function AnswerPanel({
 										size="xs"
 										className="gap-1 rounded-full text-primary hover:text-primary"
 									>
-										<SparklesIcon className="size-3" />
+										<SparklesIcon className="size-3 fill-current" />
 										Edit with AI
 									</Button>
 								</DropdownMenuTrigger>
 								<DropdownMenuContent align="end">
 									{hasContent ? (
 										<DropdownMenuItem onClick={() => runAiAction("improve")}>
-											<SparklesIcon />
 											Improve
 										</DropdownMenuItem>
 									) : (
 										<DropdownMenuItem onClick={() => runAiAction("generate")}>
-											<SparklesIcon />
 											Generate with AI
 										</DropdownMenuItem>
 									)}
 									<DropdownMenuItem onClick={() => setAskAiOpen(true)}>
-										<MessageSquareIcon />
 										Ask AI
 									</DropdownMenuItem>
 								</DropdownMenuContent>
@@ -439,7 +463,6 @@ function AnswerPanel({
 						maxLength={ANSWER_LIMIT}
 						readOnly={aiBusy}
 						onChange={(e) => setDraft(e.target.value)}
-						onBlur={() => commitDraft()}
 						placeholder="Write the answer, or pull one in from a match on the right"
 						style={
 							{
@@ -448,7 +471,7 @@ function AnswerPanel({
 							} as React.CSSProperties
 						}
 						className={cn(
-							"min-h-48 resize-none border-0 px-5 py-3 focus-visible:ring-0 md:text-base",
+							"min-h-24 resize-none overflow-hidden border-0 px-5 py-3 focus-visible:ring-0 md:text-base",
 							aiBusy && "opacity-40",
 						)}
 					/>
@@ -458,7 +481,7 @@ function AnswerPanel({
 						</div>
 					)}
 					{revealing && (
-						<div className="pointer-events-none absolute inset-0 min-h-48 overflow-auto bg-textarea-background px-5 py-3 text-base whitespace-pre-wrap text-foreground md:text-base">
+						<div className="pointer-events-none absolute inset-0 min-h-24 overflow-auto bg-textarea-background px-5 py-3 text-base whitespace-pre-wrap text-foreground md:text-base">
 							{revealText.split("").map((char, i) => (
 								<span
 									key={i}
@@ -514,6 +537,42 @@ function AnswerPanel({
 				</div>
 			</div>
 
+			{isDirty && (
+				<div className="flex items-center gap-2">
+					<Button size="sm" onClick={() => commitDraft()}>
+						Save changes
+					</Button>
+					<Button variant="outline" size="sm" onClick={() => setDraft(question.answerText)}>
+						Discard
+					</Button>
+				</div>
+			)}
+
+			<div className="space-y-3">
+				<h3 className="text-sm font-medium">Suggestions</h3>
+				<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+					{suggestions.map((entry) => (
+						<button
+							key={entry.id}
+							type="button"
+							onClick={() => setPendingSuggestion(entry)}
+							className="flex flex-col gap-2 rounded-lg border p-3 text-left hover:bg-accent"
+						>
+							<p className="line-clamp-3 text-xs">{entry.answer}</p>
+							<div className="flex min-w-0 items-center justify-between gap-2">
+								<Badge variant="secondary" className="min-w-0 shrink gap-1">
+									<FileTextIcon className="size-3 shrink-0" />
+									<span className="truncate">{entry.sourceDocument}</span>
+								</Badge>
+								<span className="shrink-0 text-xs text-muted-foreground">
+									{suggestionConfidence.get(entry.id)}% match
+								</span>
+							</div>
+						</button>
+					))}
+				</div>
+			</div>
+
 			<div className="space-y-3">
 				<h3 className="text-sm font-medium">Attachments</h3>
 				{attachments.length > 0 && (
@@ -541,11 +600,6 @@ function AnswerPanel({
 						}}
 					/>
 				</label>
-			</div>
-
-			<div className="space-y-3 border-t pt-4">
-				<h3 className="text-sm font-medium">Activity</h3>
-				<ActivityFeed entries={activity} />
 			</div>
 
 			<div className="border-t pt-4">
@@ -599,7 +653,7 @@ function AnswerPanel({
 					<div className="absolute inset-x-0 bottom-6 z-50 flex justify-center px-4">
 						<div className="w-full max-w-xl overflow-hidden rounded-3xl border bg-background shadow-lg">
 							<div className="flex items-center gap-2 bg-muted/50 px-4 py-2.5">
-								<CornerUpLeftIcon className="size-3.5 shrink-0 text-muted-foreground" />
+								<CornerUpRightIcon className="size-3.5 shrink-0 -scale-y-100 text-muted-foreground" />
 								<p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
 									&quot;{askAiReferenceText.slice(0, 60)}
 									{askAiReferenceText.length > 60 ? "…" : ""}&quot;
@@ -676,14 +730,42 @@ function AnswerPanel({
 					</DialogFooter>
 				</DialogContent>
 			</Dialog>
+
+			<Dialog open={!!pendingSuggestion} onOpenChange={(open) => !open && setPendingSuggestion(null)}>
+				<DialogContent className="sm:max-w-md">
+					<DialogHeader>
+						<DialogTitle>Insert suggested answer</DialogTitle>
+						<DialogDescription>
+							{hasContent
+								? "This will replace the current answer to this question. It will be overwritten."
+								: "This will be inserted as the answer to this question."}
+						</DialogDescription>
+					</DialogHeader>
+					{pendingSuggestion && (
+						<div className="space-y-2 rounded-lg border p-3">
+							<p className="text-sm">{pendingSuggestion.answer}</p>
+							<Badge variant="secondary" className="min-w-0 max-w-full gap-1">
+								<FileTextIcon className="size-3 shrink-0" />
+								<span className="truncate">{pendingSuggestion.sourceDocument}</span>
+							</Badge>
+						</div>
+					)}
+					<DialogFooter>
+						<Button variant="outline" onClick={() => setPendingSuggestion(null)}>
+							Cancel
+						</Button>
+						<Button onClick={insertSuggestion}>Insert as answer</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
 		</div>
 	)
 }
 
 function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
 	return (
-		<div className="grid grid-cols-[76px_1fr] items-start gap-3">
-			<p className="pt-1.5 text-sm text-muted-foreground">{label}</p>
+		<div className="grid grid-cols-[92px_1fr] items-start gap-3">
+			<p className="pt-1.5 text-sm whitespace-nowrap text-muted-foreground">{label}</p>
 			<div className="min-w-0 space-y-1">{children}</div>
 		</div>
 	)
@@ -692,18 +774,41 @@ function DetailRow({ label, children }: { label: string; children: React.ReactNo
 const plainSelectTriggerClass =
 	"h-auto w-full justify-start gap-1.5 rounded-md border-0! bg-transparent! pl-0! pr-1.5 py-1 shadow-none! hover:bg-accent [&>svg:last-child]:hidden"
 
+function QaBankCard({ entry, onClick }: { entry: AnswerLibraryEntry; onClick: () => void }) {
+	return (
+		<button
+			type="button"
+			onClick={onClick}
+			className="flex w-full min-w-0 items-start gap-2 rounded-lg p-3 text-left hover:bg-accent"
+		>
+			<CornerUpRightIcon className="mt-0.5 size-3.5 shrink-0 -scale-y-100 text-muted-foreground" />
+			<div className="min-w-0 flex-1 space-y-1.5">
+				<p className="truncate text-xs text-muted-foreground">{entry.question}</p>
+				<p className="line-clamp-2 text-sm">{entry.answer}</p>
+				<Badge variant="secondary" className="min-w-0 max-w-full shrink gap-1">
+					<FileTextIcon className="size-3 shrink-0" />
+					<span className="truncate">{entry.sourceDocument}</span>
+				</Badge>
+				<p className="text-xs text-muted-foreground">Approved {formatDate(entry.updatedAt)}</p>
+			</div>
+		</button>
+	)
+}
+
 function DetailsPanel({
 	question,
 	deadline,
 	onPatch,
 	createdAt,
 	lastUpdatedAt,
+	activity,
 }: {
 	question: DdqQuestion
 	deadline: string
 	onPatch: PatchFn
 	createdAt: string
 	lastUpdatedAt: Date | null
+	activity: ActivityEntry[]
 }) {
 	const [deadlineDraft, setDeadlineDraft] = useState("")
 	const parsedDeadline = useMemo(() => {
@@ -714,34 +819,33 @@ function DetailsPanel({
 	const isDeadlineSet = deadlineDraft.trim().length > 0
 	const [editingDeadline, setEditingDeadline] = useState(false)
 
-	const suggestions = useMemo(() => suggestAnswers(question.id), [question.id])
-	const [searchOpen, setSearchOpen] = useState(false)
-	const [searchQuery, setSearchQuery] = useState("")
-	const [searching, setSearching] = useState(false)
-	const [searchResults, setSearchResults] = useState<AnswerLibraryEntry[]>([])
-
-	const trimmedSearchQuery = searchQuery.trim()
+	const qaBankEntries = useMemo(() => suggestAnswers(question.id, 3), [question.id])
+	const [qaSearchOpen, setQaSearchOpen] = useState(false)
+	const [qaSearchQuery, setQaSearchQuery] = useState("")
+	const [qaSearching, setQaSearching] = useState(false)
+	const [qaSearchResults, setQaSearchResults] = useState<AnswerLibraryEntry[]>([])
+	const trimmedQaSearchQuery = qaSearchQuery.trim()
 
 	useEffect(() => {
-		if (!trimmedSearchQuery) return
-		const startTimer = setTimeout(() => setSearching(true), 0)
+		if (!trimmedQaSearchQuery) return
+		const startTimer = setTimeout(() => setQaSearching(true), 0)
 		const resultsTimer = setTimeout(() => {
-			setSearchResults(searchAnswers(trimmedSearchQuery))
-			setSearching(false)
+			setQaSearchResults(searchAnswers(trimmedQaSearchQuery))
+			setQaSearching(false)
 		}, 500)
 		return () => {
 			clearTimeout(startTimer)
 			clearTimeout(resultsTimer)
 		}
-	}, [trimmedSearchQuery])
+	}, [trimmedQaSearchQuery])
 
-	const [pendingSuggestion, setPendingSuggestion] = useState<AnswerLibraryEntry | null>(null)
+	const [pendingQaEntry, setPendingQaEntry] = useState<AnswerLibraryEntry | null>(null)
 	const hasExistingAnswer = question.answerText.trim().length > 0
 
-	function insertPendingSuggestion() {
-		if (!pendingSuggestion) return
-		onPatch(question.id, { answerText: pendingSuggestion.answer })
-		setPendingSuggestion(null)
+	function insertQaEntry() {
+		if (!pendingQaEntry) return
+		onPatch(question.id, { answerText: pendingQaEntry.answer })
+		setPendingQaEntry(null)
 	}
 
 	return (
@@ -860,17 +964,17 @@ function DetailsPanel({
 				</DetailRow>
 			</div>
 
-			<div className="border-t pt-4">
-				{searchOpen ? (
-					<div className="space-y-3">
+			<div className="space-y-3 border-t pt-4">
+				{qaSearchOpen ? (
+					<>
 						<div className="flex items-center gap-1.5">
 							<div className="relative min-w-0 flex-1">
 								<SearchIcon className="absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
 								<Input
 									autoFocus
-									value={searchQuery}
-									onChange={(e) => setSearchQuery(e.target.value)}
-									placeholder="Search the answer library"
+									value={qaSearchQuery}
+									onChange={(e) => setQaSearchQuery(e.target.value)}
+									placeholder="Search the Q&A bank"
 									className="h-8 pl-8"
 								/>
 							</div>
@@ -879,120 +983,96 @@ function DetailsPanel({
 								size="icon-sm"
 								aria-label="Close search"
 								onClick={() => {
-									setSearchOpen(false)
-									setSearchQuery("")
+									setQaSearchOpen(false)
+									setQaSearchQuery("")
 								}}
 							>
 								<XIcon />
 							</Button>
 						</div>
-						{!trimmedSearchQuery ? (
+						{!trimmedQaSearchQuery ? (
 							<p className="py-6 text-center text-sm text-muted-foreground">
-								Type to search approved answers.
+								Type to search the Q&amp;A bank.
 							</p>
-						) : searching ? (
-							<div className="space-y-4">
+						) : qaSearching ? (
+							<div className="space-y-3">
 								{Array.from({ length: 3 }, (_, i) => (
 									<div key={i} className="space-y-2 rounded-lg border p-3">
+										<Skeleton className="h-3 w-1/2" />
 										<Skeleton className="h-4 w-3/4" />
 										<Skeleton className="h-3 w-full" />
 										<Skeleton className="h-5 w-28 rounded-full" />
 									</div>
 								))}
 							</div>
-						) : searchResults.length === 0 ? (
+						) : qaSearchResults.length === 0 ? (
 							<p className="py-6 text-center text-sm text-muted-foreground">
 								No answers match your search.
 							</p>
 						) : (
-							<div className="space-y-4">
-								{searchResults.map((entry) => (
-									<button
-										key={entry.id}
-										type="button"
-										onClick={() => setPendingSuggestion(entry)}
-										className="w-full space-y-1 rounded-lg border p-3 text-left hover:bg-accent"
-									>
-										<p className="truncate text-sm font-medium">{entry.question}</p>
-										<p className="line-clamp-2 text-xs text-muted-foreground">{entry.answer}</p>
-										<div className="flex flex-wrap items-center gap-1.5 pt-1">
-											<Badge variant="secondary" className="min-w-0 max-w-full gap-1">
-												<FileTextIcon className="size-3 shrink-0" />
-												<span className="truncate">{entry.sourceDocument}</span>
-											</Badge>
-											<span className="shrink-0 text-xs text-muted-foreground">
-												Updated {formatDate(entry.updatedAt)}
-											</span>
-										</div>
-									</button>
+							<div className="space-y-3">
+								{qaSearchResults.map((entry) => (
+									<QaBankCard key={entry.id} entry={entry} onClick={() => setPendingQaEntry(entry)} />
 								))}
 							</div>
 						)}
-					</div>
+					</>
 				) : (
-					<div className="space-y-3">
+					<>
 						<div className="flex items-center justify-between gap-2">
-							<h3 className="text-sm font-medium">Suggestions</h3>
+							<h3 className="text-sm font-medium">Q&amp;A bank</h3>
 							<Button
 								variant="ghost"
 								size="icon-sm"
-								aria-label="Search the answer library"
+								aria-label="Search the Q&A bank"
 								onClick={() => {
-									setSearchQuery(question.text)
-									setSearchOpen(true)
+									setQaSearchQuery(question.text)
+									setQaSearchOpen(true)
 								}}
 							>
 								<SearchIcon />
 							</Button>
 						</div>
-						<div className="space-y-5">
-							{suggestions.map((entry) => (
-								<button
-									key={entry.id}
-									type="button"
-									onClick={() => setPendingSuggestion(entry)}
-									className="flex w-full items-start gap-2 text-left"
-								>
-									<CornerUpRightIcon className="mt-0.5 size-3.5 shrink-0 -scale-y-100 text-muted-foreground" />
-									<div className="min-w-0 flex-1 space-y-1.5">
-										<p className="truncate text-sm">{entry.answer}</p>
-										<Badge variant="secondary" className="min-w-0 max-w-full gap-1">
-											<FileTextIcon className="size-3 shrink-0" />
-											<span className="truncate">{entry.sourceDocument}</span>
-										</Badge>
-									</div>
-								</button>
+						<div className="space-y-3">
+							{qaBankEntries.map((entry) => (
+								<QaBankCard key={entry.id} entry={entry} onClick={() => setPendingQaEntry(entry)} />
 							))}
 						</div>
-					</div>
+					</>
 				)}
+			</div>
+
+			<div className="space-y-3 border-t pt-4">
+				<h3 className="text-sm font-medium">Activity</h3>
+				<ActivityFeed entries={activity} />
 			</div>
 		</div>
 
-		<Dialog open={!!pendingSuggestion} onOpenChange={(open) => !open && setPendingSuggestion(null)}>
+		<Dialog open={!!pendingQaEntry} onOpenChange={(open) => !open && setPendingQaEntry(null)}>
 			<DialogContent className="sm:max-w-md">
 				<DialogHeader>
-					<DialogTitle>Insert suggested answer</DialogTitle>
+					<DialogTitle>Insert answer from Q&amp;A bank</DialogTitle>
 					<DialogDescription>
 						{hasExistingAnswer
 							? "This will replace the current answer to this question. It will be overwritten."
 							: "This will be inserted as the answer to this question."}
 					</DialogDescription>
 				</DialogHeader>
-				{pendingSuggestion && (
+				{pendingQaEntry && (
 					<div className="space-y-2 rounded-lg border p-3">
-						<p className="text-sm">{pendingSuggestion.answer}</p>
+						<p className="text-xs text-muted-foreground">{pendingQaEntry.question}</p>
+						<p className="text-sm">{pendingQaEntry.answer}</p>
 						<Badge variant="secondary" className="min-w-0 max-w-full gap-1">
 							<FileTextIcon className="size-3 shrink-0" />
-							<span className="truncate">{pendingSuggestion.sourceDocument}</span>
+							<span className="truncate">{pendingQaEntry.sourceDocument}</span>
 						</Badge>
 					</div>
 				)}
 				<DialogFooter>
-					<Button variant="outline" onClick={() => setPendingSuggestion(null)}>
+					<Button variant="outline" onClick={() => setPendingQaEntry(null)}>
 						Cancel
 					</Button>
-					<Button onClick={insertPendingSuggestion}>Insert as answer</Button>
+					<Button onClick={insertQaEntry}>Insert as answer</Button>
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>
@@ -1001,7 +1081,7 @@ function DetailsPanel({
 }
 
 const mainTabs = [
-	{ key: "summary", label: "Summary" },
+	{ key: "summary", label: "Overview" },
 	{ key: "questions", label: "Questions" },
 ] as const
 
@@ -1020,6 +1100,10 @@ export function CaseAnswerWorkspace({
 	const [activityByQuestion, setActivityByQuestion] = useState<Record<string, ActivityEntry[]>>({})
 	const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set())
 	const [mainTab, setMainTab] = useState<"summary" | "questions">("questions")
+	const [navSearchQuery, setNavSearchQuery] = useState("")
+	const [navTeamFilter, setNavTeamFilter] = useState<Set<string>>(new Set())
+	const [navMemberFilter, setNavMemberFilter] = useState<Set<string>>(new Set())
+	const [navStatusFilter, setNavStatusFilter] = useState<Set<AnswerStatus>>(new Set())
 
 	function toggleSection(section: string) {
 		setCollapsedSections((prev) => {
@@ -1031,14 +1115,24 @@ export function CaseAnswerWorkspace({
 	}
 
 	const grouped = useMemo(() => {
+		const query = navSearchQuery.trim().toLowerCase()
+		const filtered = questions.filter((q) => {
+			if (query && !q.text.toLowerCase().includes(query)) return false
+			if (navTeamFilter.size > 0 && !(q.functionTag && navTeamFilter.has(q.functionTag)))
+				return false
+			if (navMemberFilter.size > 0 && !(q.assignee && navMemberFilter.has(q.assignee)))
+				return false
+			if (navStatusFilter.size > 0 && !navStatusFilter.has(q.answerStatus)) return false
+			return true
+		})
 		const map = new Map<string, DdqQuestion[]>()
-		for (const q of questions) {
+		for (const q of filtered) {
 			const list = map.get(q.section) ?? []
 			list.push(q)
 			map.set(q.section, list)
 		}
 		return [...map.entries()]
-	}, [questions])
+	}, [questions, navSearchQuery, navTeamFilter, navMemberFilter, navStatusFilter])
 
 	function navigate(offset: -1 | 1) {
 		const next = questions[activeIndex + offset]
@@ -1114,7 +1208,106 @@ export function CaseAnswerWorkspace({
 					<>
 				<ResizablePanelGroup direction="horizontal" className="min-h-0 flex-1">
 					<ResizablePanel defaultSize={20} minSize={14} maxSize={35} className="min-w-0">
-						<nav className="h-full min-w-0 overflow-x-hidden overflow-y-auto px-0 py-0">
+						<div className="flex h-full min-w-0 flex-col">
+						<div className="flex shrink-0 items-center gap-1 border-b px-2 py-1.5">
+							<div className="relative min-w-0 flex-1">
+								<SearchIcon className="absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+								<Input
+									value={navSearchQuery}
+									onChange={(e) => setNavSearchQuery(e.target.value)}
+									placeholder="Search questions"
+									className="h-7 pl-7"
+								/>
+							</div>
+							<DropdownMenu>
+								<DropdownMenuTrigger asChild>
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										aria-label="Filter questions"
+										className={cn(
+											"shrink-0",
+											(navTeamFilter.size > 0 ||
+												navMemberFilter.size > 0 ||
+												navStatusFilter.size > 0) &&
+												"text-foreground",
+										)}
+									>
+										<ListFilterIcon />
+									</Button>
+								</DropdownMenuTrigger>
+								<DropdownMenuContent align="end" className="max-h-96 overflow-y-auto">
+									<DropdownMenuLabel>Team</DropdownMenuLabel>
+									<DropdownMenuSeparator />
+									{functionTags.map((tag) => (
+										<DropdownMenuCheckboxItem
+											key={tag}
+											checked={navTeamFilter.has(tag)}
+											onCheckedChange={(checked) =>
+												setNavTeamFilter((prev) => {
+													const next = new Set(prev)
+													if (checked) next.add(tag)
+													else next.delete(tag)
+													return next
+												})
+											}
+										>
+											<Badge
+												variant="secondary"
+												className={cn(
+													"border-transparent text-category-foreground",
+													solidCategoryClassFor(tag),
+												)}
+											>
+												{tag}
+											</Badge>
+										</DropdownMenuCheckboxItem>
+									))}
+									<DropdownMenuLabel>Member</DropdownMenuLabel>
+									<DropdownMenuSeparator />
+									{teamMembers.map((member) => (
+										<DropdownMenuCheckboxItem
+											key={member.initials}
+											checked={navMemberFilter.has(member.initials)}
+											onCheckedChange={(checked) =>
+												setNavMemberFilter((prev) => {
+													const next = new Set(prev)
+													if (checked) next.add(member.initials)
+													else next.delete(member.initials)
+													return next
+												})
+											}
+										>
+											<Avatar className="size-5">
+												<AvatarFallback className="text-[9px]">
+													{member.initials.slice(0, 1)}
+												</AvatarFallback>
+											</Avatar>
+											{member.name}
+										</DropdownMenuCheckboxItem>
+									))}
+									<DropdownMenuLabel>Status</DropdownMenuLabel>
+									<DropdownMenuSeparator />
+									{answerStatuses.map((status) => (
+										<DropdownMenuCheckboxItem
+											key={status}
+											checked={navStatusFilter.has(status)}
+											onCheckedChange={(checked) =>
+												setNavStatusFilter((prev) => {
+													const next = new Set(prev)
+													if (checked) next.add(status)
+													else next.delete(status)
+													return next
+												})
+											}
+										>
+											{answerStatusMeta[status].label}
+										</DropdownMenuCheckboxItem>
+									))}
+								</DropdownMenuContent>
+							</DropdownMenu>
+						</div>
+						<nav className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-0 py-0">
 							{grouped.map(([section, sectionQuestions]) => {
 								const sectionCollapsed = collapsedSections.has(section)
 								return (
@@ -1180,6 +1373,7 @@ export function CaseAnswerWorkspace({
 								)
 							})}
 						</nav>
+					</div>
 					</ResizablePanel>
 
 					<ResizableHandle />
@@ -1195,16 +1389,6 @@ export function CaseAnswerWorkspace({
 										count={questions.length}
 										onNavigate={navigate}
 										onPatch={handlePatch}
-										activity={
-											activityByQuestion[active.id] ?? [
-												{
-													id: "created",
-													kind: "created",
-													text: "Question added to case",
-													at: new Date(ddqCase.createdAt),
-												},
-											]
-										}
 										onAddNote={(text) => handleAddNote(active.id, text)}
 									/>
 								) : (
@@ -1228,6 +1412,16 @@ export function CaseAnswerWorkspace({
 									onPatch={handlePatch}
 									createdAt={ddqCase.createdAt}
 									lastUpdatedAt={activityByQuestion[active.id]?.[0]?.at ?? null}
+									activity={
+										activityByQuestion[active.id] ?? [
+											{
+												id: "created",
+												kind: "created",
+												text: "Question added to case",
+												at: new Date(ddqCase.createdAt),
+											},
+										]
+									}
 								/>
 							)}
 						</aside>

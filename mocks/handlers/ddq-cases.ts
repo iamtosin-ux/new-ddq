@@ -53,12 +53,24 @@ type StoredCase = {
   title: string
   fund: string
   lp: string
+  lpEmail: string
   owner: string
   status: DdqCaseStatus
   receivedDate: string
   deadline: string
   createdAtMs: number
+  ownerInitials: string[]
+  teamInitials: string[]
+  approverInitials: string[]
   questions: StoredQuestion[]
+}
+
+function lpEmailFor(lp: string) {
+  const slug = lp
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+  return `diligence@${slug || "lp"}.example`
 }
 
 const cases = new Map<string, StoredCase>()
@@ -127,27 +139,35 @@ seedCase({
   title: "Calpers annual DDQ",
   fund: "Apollo Alternatives Fund III",
   lp: "Calpers Pension Trust",
+  lpEmail: lpEmailFor("Calpers Pension Trust"),
   owner: "George",
   status: "draft",
   receivedDate: "2026-07-14",
   deadline: "2026-08-05",
   createdAtMs: Date.now() - 60_000,
+  ownerInitials: ["SO"],
+  teamInitials: ["SO", "AR"],
+  approverInitials: [],
 })
 
 // Every case on the Cases list resolves here too. They're active cases, so
 // they arrive confirmed (in-progress) with answer progress matching the list.
-for (const seed of caseSeeds) {
+for (const [i, seed] of caseSeeds.entries()) {
   seedCase(
     {
       id: seed.id,
       title: seed.description,
       fund: seed.fund,
       lp: seed.lp,
+      lpEmail: lpEmailFor(seed.lp),
       owner: "George",
       status: seed.draft ? "draft" : "in-progress",
       receivedDate: seed.createdAt,
       deadline: seed.deadline,
       createdAtMs: Date.now() - 60_000,
+      ownerInitials: seed.assignees.slice(0, 1),
+      teamInitials: seed.assignees,
+      approverInitials: i === 0 ? ["AR"] : [],
     },
     sampledQuestions(seed.total, seed.answered),
   )
@@ -167,12 +187,16 @@ function toCaseDetail(c: StoredCase): DdqCaseDetail {
     title: c.title,
     fund: c.fund,
     lp: c.lp,
+    lpEmail: c.lpEmail,
     owner: c.owner,
     status: c.status,
     receivedDate: c.receivedDate,
     deadline: c.deadline,
     createdAt: new Date(c.createdAtMs).toISOString(),
     ingestPhase: phaseFor(Date.now() - c.createdAtMs),
+    ownerInitials: c.ownerInitials,
+    teamInitials: c.teamInitials,
+    approverInitials: c.approverInitials,
   }
 }
 
@@ -217,16 +241,21 @@ export const ddqCasesHandlers = [
     // Duck-typed: `instanceof File` fails across realms (undici vs jsdom).
     const fileName = file && typeof file !== "string" ? file.name : ""
     const id = crypto.randomUUID()
+    const lp = String(form.get("lp") ?? "")
     seedCase({
       id,
       title: String(form.get("title") ?? "") || fileName.replace(/\.[^.]+$/, "") || "Untitled DDQ",
       fund: String(form.get("fund") ?? ""),
-      lp: String(form.get("lp") ?? ""),
+      lp,
+      lpEmail: lpEmailFor(lp),
       owner: "George",
       status: "draft",
       receivedDate: String(form.get("receivedDate") ?? ""),
       deadline: String(form.get("deadline") ?? ""),
       createdAtMs: Date.now(),
+      ownerInitials: [],
+      teamInitials: [],
+      approverInitials: [],
     })
     await delay(500)
     return HttpResponse.json({ id }, { status: 201 })

@@ -81,7 +81,7 @@ import {
 } from "lucide-react"
 
 const mainTabs = [
-	{ key: "summary", label: "Summary" },
+	{ key: "summary", label: "Overview" },
 	{ key: "questions", label: "Questions" },
 ] as const
 
@@ -560,8 +560,8 @@ export default function CaseDetailPage() {
 					<>
 				{ddqCase && <IngestStepper phase={ddqCase.ingestPhase} />}
 
-				<div className="flex min-h-0 flex-1 flex-col gap-0 lg:flex-row">
-					<nav className="shrink-0 overflow-y-auto lg:w-64 border-r">
+				<div className="flex min-h-0 flex-1 flex-col gap-0 md:flex-row">
+					<nav className="shrink-0 overflow-y-auto border-r md:w-56 lg:w-64">
 						<SectionNavHeader
 							label="All sections"
 							count={String(questions.length)}
@@ -791,8 +791,8 @@ export default function CaseDetailPage() {
 				</div>
 
 				{mainTab === "questions" && someSelected && (
-					<div className="pointer-events-none fixed inset-x-0 bottom-6 z-20 flex justify-center">
-						<div className="pointer-events-auto flex items-center gap-2 rounded-xl border bg-background px-3 py-2 shadow-lg">
+					<div className="pointer-events-none fixed inset-x-0 bottom-6 z-20 flex justify-center px-4">
+						<div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-xl border bg-background px-3 py-2 shadow-lg">
 							<span className="px-2 text-sm font-medium">{selected.size} selected</span>
 							<DropdownMenu>
 								<DropdownMenuTrigger asChild>

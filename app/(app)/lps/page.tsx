@@ -227,8 +227,12 @@ export default function LpsPage() {
                 <TableBody>
                   {filtered.map((lp) => (
                     <TableRow key={lp.id}>
-                      <TableCell className="py-3 font-medium">{lp.name}</TableCell>
-                      <TableCell className="text-muted-foreground">{lp.contactEmail}</TableCell>
+                      <TableCell className="py-3 font-medium">
+                        <span className="block truncate">{lp.name}</span>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        <span className="block truncate">{lp.contactEmail}</span>
+                      </TableCell>
                       <TableCell>
                         <TagPicker
                           tags={lp.tags}

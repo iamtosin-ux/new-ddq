@@ -29,6 +29,7 @@ import {
   DropdownMenuSeparator,
 } from "@/components/vui/dropdown-menu"
 import { cn } from "@/lib/utils"
+import { solidCategoryClassFor } from "@/lib/category-colors"
 import {
   workloadItems,
   workloadStatusMeta,
@@ -45,7 +46,6 @@ import {
   BellIcon,
   SearchIcon,
   XIcon,
-  PlusIcon,
 } from "lucide-react"
 
 type Filter = { type: "all" } | { type: "team"; value: string } | { type: "person"; value: string }
@@ -114,6 +114,17 @@ function TeamSidebarCard({
         </span>
       </div>
     </button>
+  )
+}
+
+function MetricCard({ value, label }: { value: string; label: string }) {
+  return (
+    <Card className="gap-1.5 py-5">
+      <CardContent className="space-y-1.5 px-5">
+        <p className="text-2xl font-semibold">{value}</p>
+        <p className="text-sm font-medium text-muted-foreground">{label}</p>
+      </CardContent>
+    </Card>
   )
 }
 
@@ -281,11 +292,17 @@ export default function WorkloadPage() {
       ? filter.value
       : filter.type === "person"
         ? teamMemberNames[filter.value]
-        : "All Questions"
+        : "All team workload"
+
+  const caseCount = new Set(sortedItems.map((item) => item.lp)).size
+  const unansweredCount = sortedItems.filter((item) => item.status === "Unanswered").length
+  const overdueCount = sortedItems.filter(
+    (item) => item.status !== "Approved" && deadlineTag(item.due, today).overdue,
+  ).length
 
   return (
-    <div className="flex h-svh">
-      <aside className="flex w-[21.6rem] shrink-0 flex-col border-r">
+    <div className="flex h-svh overflow-x-auto">
+      <aside className="flex w-64 shrink-0 flex-col border-r lg:w-[21.6rem]">
         <div className="flex h-16 shrink-0 items-center border-b px-4">
           <h2 className="font-semibold">Workload</h2>
         </div>
@@ -293,7 +310,7 @@ export default function WorkloadPage() {
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-0.5">
               <SidebarRow
-                label="All questions"
+                label="All team workload"
                 count={workloadItems.length}
                 active={filter.type === "all"}
                 onClick={() => setFilter({ type: "all" })}
@@ -340,7 +357,7 @@ export default function WorkloadPage() {
                   )}
                 />
                 <span className="text-xs font-medium text-muted-foreground">
-                  Assigned Workload
+                  By Contributors
                 </span>
               </button>
               {!collapsedGroups.has("person") && (
@@ -382,7 +399,7 @@ export default function WorkloadPage() {
         </div>
       </aside>
 
-      <div className="relative flex flex-1 flex-col overflow-hidden">
+      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
         <div className="flex h-16 shrink-0 items-center justify-between border-b px-6">
           <div className="flex min-w-0 items-center gap-2">
             <h1 className="truncate text-lg font-semibold">{filterLabel}</h1>
@@ -396,8 +413,14 @@ export default function WorkloadPage() {
             </Button>
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-6">
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-6">
               <div className="flex flex-col gap-6">
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                  <MetricCard value={String(caseCount)} label="Cases" />
+                  <MetricCard value={String(sortedItems.length)} label="Total questions" />
+                  <MetricCard value={String(unansweredCount)} label="Unanswered" />
+                  <MetricCard value={String(overdueCount)} label="Overdue" />
+                </div>
                 {searchOpen ? (
                   <div className="flex items-center gap-2">
                     <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
@@ -487,13 +510,6 @@ export default function WorkloadPage() {
                               />
                             </button>
                           ))}
-                          <button
-                            type="button"
-                            aria-label="Add team member"
-                            className="ml-1 flex size-7 shrink-0 items-center justify-center rounded-full border border-dashed text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
-                          >
-                            <PlusIcon className="size-3.5" />
-                          </button>
                         </div>
                       )}
                     </div>
@@ -579,6 +595,7 @@ export default function WorkloadPage() {
                                 onSort={toggleSort}
                               />
                             )}
+                            {filter.type === "all" && <TableHead>Contributor</TableHead>}
                             <SortableHead
                               label="LP"
                               sortKeyName="lp"
@@ -620,8 +637,30 @@ export default function WorkloadPage() {
                                   <p className="text-xs text-muted-foreground">{item.qNumber}</p>
                                 </TableCell>
                                 {filter.type === "all" && (
-                                  <TableCell className="py-4 text-muted-foreground">
-                                    {item.team}
+                                  <TableCell className="py-4">
+                                    <Badge
+                                      variant="secondary"
+                                      className={cn(
+                                        "border-transparent text-category-foreground",
+                                        solidCategoryClassFor(item.team),
+                                      )}
+                                    >
+                                      {item.team}
+                                    </Badge>
+                                  </TableCell>
+                                )}
+                                {filter.type === "all" && (
+                                  <TableCell className="py-4">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setFilter({ type: "person", value: item.assignee })
+                                      }
+                                      aria-label={`Filter by ${teamMemberNames[item.assignee]}`}
+                                      className="rounded-full"
+                                    >
+                                      <TeammateAvatar initials={item.assignee} className="size-6" />
+                                    </button>
                                   </TableCell>
                                 )}
                                 <TableCell className="py-4 text-muted-foreground">

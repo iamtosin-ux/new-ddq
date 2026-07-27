@@ -131,6 +131,15 @@ export function deadlineTag(deadline: string, today: Date) {
   return { label: `${diff} days left`, overdue: false }
 }
 
+/** Status pill text: for "overdue", folds in the day count (e.g. "27d overdue"). */
+export function statusLabelFor(status: CaseStatus, deadline: string, today: Date) {
+  if (status === "overdue") {
+    const days = Math.abs(daysBetween(new Date(deadline), today))
+    return `${days}d overdue`
+  }
+  return statusMeta[status].label
+}
+
 export function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-GB", {
     day: "numeric",

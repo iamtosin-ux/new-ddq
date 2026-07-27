@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/vui/card"
 import { Badge } from "@/components/vui/badge"
 import { Button } from "@/components/vui/button"
@@ -24,6 +25,7 @@ import {
 } from "@/components/vui/dropdown-menu"
 import { SettingsIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { daysBetween } from "@/lib/cases-data"
 
 type CaseStatus = "overdue" | "in-progress" | "on-track"
 
@@ -40,6 +42,7 @@ const caseStatusLabel: Record<CaseStatus, string> = {
 }
 
 type CaseDeadline = {
+	id: string
 	name: string
 	status: CaseStatus
 	team: string
@@ -52,6 +55,7 @@ type CaseDeadline = {
 
 const caseDeadlines: CaseDeadline[] = [
 	{
+		id: "ontario-teachers",
 		name: "Ontario Teachers",
 		status: "overdue",
 		team: "Legal",
@@ -62,6 +66,7 @@ const caseDeadlines: CaseDeadline[] = [
 		total: 12,
 	},
 	{
+		id: "calpers",
 		name: "Calpers Pension Trust",
 		status: "in-progress",
 		team: "Compliance",
@@ -72,6 +77,7 @@ const caseDeadlines: CaseDeadline[] = [
 		total: 12,
 	},
 	{
+		id: "norinchukin",
 		name: "Norinchukin Bank",
 		status: "on-track",
 		team: "Tax",
@@ -82,6 +88,7 @@ const caseDeadlines: CaseDeadline[] = [
 		total: 9,
 	},
 	{
+		id: "cdpq",
 		name: "CDPQ",
 		status: "overdue",
 		team: "Finance",
@@ -92,6 +99,7 @@ const caseDeadlines: CaseDeadline[] = [
 		total: 15,
 	},
 	{
+		id: "gic",
 		name: "GIC Private Limited",
 		status: "in-progress",
 		team: "Legal",
@@ -102,6 +110,7 @@ const caseDeadlines: CaseDeadline[] = [
 		total: 10,
 	},
 	{
+		id: "pggm",
 		name: "PGGM",
 		status: "on-track",
 		team: "Compliance",
@@ -132,7 +141,7 @@ export const teamMembers: Record<string, { color: string; image?: string; online
 export function TeammateAvatar({
   initials,
   className,
-  showStatus = true,
+  showStatus = false,
 }: {
   initials: string
   className?: string
@@ -179,9 +188,11 @@ export function AssigneeAvatars({ assignees }: { assignees: string[] }) {
 function CaseCell({
 	item,
 	columnKey,
+	today,
 }: {
 	item: CaseDeadline
 	columnKey: CaseColumnKey
+	today: Date
 }) {
 	switch (columnKey) {
 		case "status":
@@ -190,7 +201,9 @@ function CaseCell({
 					variant="secondary"
 					className={caseStatusBadgeClass[item.status]}
 				>
-					{caseStatusLabel[item.status]}
+					{item.status === "overdue"
+						? `${Math.abs(daysBetween(new Date(item.dueDate), today))}d overdue`
+						: caseStatusLabel[item.status]}
 				</Badge>
 			)
 		case "assignees":
@@ -230,6 +243,8 @@ function CaseTable({
   visibleColumns?: Record<CaseColumnKey, boolean>
   hideHeader?: boolean
 }) {
+  const router = useRouter()
+  const [today] = useState(() => new Date())
   const columns = caseColumns.filter((column) => visibleColumns[column.key])
   return (
     <Table className="mt-0">
@@ -243,11 +258,15 @@ function CaseTable({
       </TableHeader>
       <TableBody>
         {sortedCaseDeadlines.map((item) => (
-          <TableRow key={item.name}>
+          <TableRow
+            key={item.id}
+            className="cursor-pointer"
+            onClick={() => router.push(`/cases/${item.id}`)}
+          >
             <TableCell className="py-4 font-medium">{item.name}</TableCell>
             {columns.map((column) => (
               <TableCell key={column.key} className="py-4">
-                <CaseCell item={item} columnKey={column.key} />
+                <CaseCell item={item} columnKey={column.key} today={today} />
               </TableCell>
             ))}
           </TableRow>
